@@ -133,19 +133,37 @@ def build_model():
     # --- RDJ perimeter ---
     z0 = SLAB
     make_box("W_EXT_S_RDJ","WALL_EXT", 0,0,z0, W,EXT,H-SLAB, elements)
-    make_box("W_EXT_N_RDJ","WALL_EXT", 0,D-EXT,z0, W,EXT,H-SLAB, elements)
+    # North wall will be created with openings in the bays section below
     make_box("W_EXT_W_RDJ","WALL_EXT", 0,0,z0, EXT,D,H-SLAB, elements)
     make_box("W_EXT_E_RDJ","WALL_EXT", W-EXT,0,z0, EXT,D,H-SLAB, elements)
 
     # --- RDJ bays (openings: jambs+lintels only) ---
-    # bay_width = 2.4
-    # gap = (W - 3*bay_width) / 4.0
-    # bay_h_clear = 2.10
-    # for i in range(3):
-    #     x0 = gap + i*(bay_width + gap)
-    #     make_box(f"BAY{i+1}_JAMB_L","WALL_EXT", x0, D-EXT, z0, EXT, EXT, H-SLAB, elements)
-    #     make_box(f"BAY{i+1}_JAMB_R","WALL_EXT", x0+bay_width-EXT, D-EXT, z0, EXT, EXT, H-SLAB, elements)
-    #     make_box(f"BAY{i+1}_LINTEL","WALL_EXT", x0, D-EXT, z0+bay_h_clear, bay_width, EXT, (H-SLAB)-bay_h_clear, elements)
+    bay_width = 2.4
+    gap = (W - 3*bay_width) / 4.0
+    bay_h_clear = 2.10
+    
+    # Create openings in north wall using same logic as upstairs doors
+    bay_centers_x = [gap + i*(bay_width + gap) + bay_width/2 for i in range(3)]
+    
+    # North wall segments and lintels
+    seg_idx = 1
+    lin_idx = 1
+    opens = [(max(EXT, cx - bay_width/2), min(W-EXT, cx + bay_width/2)) for cx in bay_centers_x]
+    opens.sort()
+    x_cur = EXT
+    for ox0, ox1 in opens:
+        if ox0 > x_cur:
+            make_box(f"W_EXT_N_RDJ_SEG_{seg_idx}","WALL_EXT", x_cur, D-EXT, z0, ox0-x_cur, EXT, H-SLAB, elements)
+            seg_idx += 1
+        x_cur = ox1
+    if x_cur < W - EXT:
+        make_box(f"W_EXT_N_RDJ_SEG_{seg_idx}","WALL_EXT", x_cur, D-EXT, z0, (W-EXT)-x_cur, EXT, H-SLAB, elements)
+        seg_idx += 1
+    
+    # Lintels for each bay
+    for ox0, ox1 in opens:
+        make_box(f"W_EXT_N_RDJ_LIN_{lin_idx}","WALL_EXT", ox0, D-EXT, z0+bay_h_clear, ox1-ox0, EXT, (H-SLAB)-bay_h_clear, elements)
+        lin_idx += 1
 
     # --- Stairs ---
     for i in range(steps):

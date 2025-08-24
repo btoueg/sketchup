@@ -228,7 +228,7 @@ def build_model():
     room_depth_north = (D - EXT) - corridor_y_top
     make_box("W_DIV_CH","WALL_DIV", x_ch_div, corridor_y_top, z1, EXT, room_depth_north, H-SLAB, elements)
 
-    # --- Upper north wall with bay opening in bedroom 1 ---
+    # --- Upper north wall with bay openings in bedrooms ---
     # Bedroom 1 bay (east side of divider)
     bedroom1_bay_width = 2.0
     bedroom1_bay_h_clear = 2.10
@@ -236,18 +236,37 @@ def build_model():
     bedroom1_center_x = x_ch_div + (W - x_ch_div) / 2.0
     bedroom1_bay_center_x = bedroom1_center_x
     
-    # North wall segments and lintel for bedroom 1 bay
-    bay_x0 = bedroom1_bay_center_x - bedroom1_bay_width/2
-    bay_x1 = bedroom1_bay_center_x + bedroom1_bay_width/2
+    # Bedroom 2 bay (west side of divider)
+    bedroom2_bay_width = 2.0
+    bedroom2_bay_h_clear = 2.10
+    # Position bay in center of bedroom 2 (west side)
+    bedroom2_center_x = EXT + (x_ch_div - EXT) / 2.0
+    bedroom2_bay_center_x = bedroom2_center_x
     
-    # Create segments around the bay
-    if bay_x0 > EXT:
-        make_box("W_EXT_N_UP_WEST","WALL_EXT", EXT, D-EXT, z1, bay_x0-EXT, EXT, H-SLAB, elements)
-    if bay_x1 < W-EXT:
-        make_box("W_EXT_N_UP_EAST","WALL_EXT", bay_x1, D-EXT, z1, (W-EXT)-bay_x1, EXT, H-SLAB, elements)
+    # Collect all bay openings and sort them
+    bay_openings = [
+        (bedroom2_bay_center_x - bedroom2_bay_width/2, bedroom2_bay_center_x + bedroom2_bay_width/2),
+        (bedroom1_bay_center_x - bedroom1_bay_width/2, bedroom1_bay_center_x + bedroom1_bay_width/2)
+    ]
+    bay_openings.sort()
     
-    # Lintel for bedroom 1 bay
-    make_box("W_EXT_N_UP_LINTEL","WALL_EXT", bay_x0, D-EXT, z1+bedroom1_bay_h_clear, bedroom1_bay_width, EXT, (H-SLAB)-bedroom1_bay_h_clear, elements)
+    # Create wall segments around all bays
+    seg_idx = 1
+    x_cur = EXT
+    for bay_x0, bay_x1 in bay_openings:
+        if bay_x0 > x_cur:
+            make_box(f"W_EXT_N_UP_SEG_{seg_idx}","WALL_EXT", x_cur, D-EXT, z1, bay_x0-x_cur, EXT, H-SLAB, elements)
+            seg_idx += 1
+        x_cur = bay_x1
+    if x_cur < W-EXT:
+        make_box(f"W_EXT_N_UP_SEG_{seg_idx}","WALL_EXT", x_cur, D-EXT, z1, (W-EXT)-x_cur, EXT, H-SLAB, elements)
+        seg_idx += 1
+    
+    # Lintels for each bay
+    lin_idx = 1
+    for bay_x0, bay_x1 in bay_openings:
+        make_box(f"W_EXT_N_UP_LIN_{lin_idx}","WALL_EXT", bay_x0, D-EXT, z1+bedroom1_bay_h_clear, bay_x1-bay_x0, EXT, (H-SLAB)-bedroom1_bay_h_clear, elements)
+        lin_idx += 1
 
     return elements
 

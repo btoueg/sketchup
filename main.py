@@ -274,10 +274,20 @@ def build_model():
     bathroom_window_x0 = bathroom_window_center_x - bathroom_window_width/2
     bathroom_window_x1 = bathroom_window_center_x + bathroom_window_width/2
     
-    # Collect all south wall openings (entrance door + bathroom window) and sort them
+    # Center window (south wall)
+    center_window_width = 1.0
+    center_window_height = 1.0
+    center_window_start_height = 1.0  # 1 meter from floor
+    # Position window in center of south wall
+    center_window_center_x = W / 2.0
+    center_window_x0 = center_window_center_x - center_window_width/2
+    center_window_x1 = center_window_center_x + center_window_width/2
+    
+    # Collect all south wall openings (entrance door + bathroom window + center window) and sort them
     south_openings = [
         (door_x0, door_end_x),  # entrance door
-        (bathroom_window_x0, bathroom_window_x1)  # bathroom window
+        (bathroom_window_x0, bathroom_window_x1),  # bathroom window
+        (center_window_x0, center_window_x1)  # center window
     ]
     south_openings.sort()
     
@@ -300,6 +310,10 @@ def build_model():
     make_box("W_EXT_S_UP_WIN_SILL","WALL_EXT", bathroom_window_x0, 0, z1, bathroom_window_width, EXT, bathroom_window_start_height, elements)
     # Bathroom window lintel (top part)
     make_box("W_EXT_S_UP_WIN_LIN","WALL_EXT", bathroom_window_x0, 0, z1+bathroom_window_start_height+bathroom_window_height, bathroom_window_width, EXT, (H-SLAB)-(bathroom_window_start_height+bathroom_window_height), elements)
+    # Center window sill (bottom part)
+    make_box("W_EXT_S_UP_CENTER_WIN_SILL","WALL_EXT", center_window_x0, 0, z1, center_window_width, EXT, center_window_start_height, elements)
+    # Center window lintel (top part)
+    make_box("W_EXT_S_UP_CENTER_WIN_LIN","WALL_EXT", center_window_x0, 0, z1+center_window_start_height+center_window_height, center_window_width, EXT, (H-SLAB)-(center_window_start_height+center_window_height), elements)
 
     return elements
 

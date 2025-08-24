@@ -5,6 +5,23 @@
 # Outputs:
 #   - dae file
 
+"""
+Contexte :
+Ce script génère un fichier DAE (COLLADA) représentant le plan d'un appartement.
+L'objectif est de pouvoir importer ce modèle dans SketchUp pour travailler sur
+la conception et l'aménagement.
+
+Historique :
+Ce fichier est une version simplifiée et consolidée après plusieurs itérations.
+Les premières expérimentations (portant sur des méthodes plus complexes pour
+générer les portes ou les murs) ont été écartées pour ne conserver que la version
+optimisée et plus lisible.
+
+But :
+Faciliter l'import dans SketchUp, itérer rapidement sur le plan de l'appartement,
+et permettre d'éventuelles évolutions (ajout de mobilier, textures, etc.).
+"""
+
 from pathlib import Path
 import json
 from typing import List, Tuple

@@ -138,14 +138,14 @@ def build_model():
     make_box("W_EXT_E_RDJ","WALL_EXT", W-EXT,0,z0, EXT,D,H-SLAB, elements)
 
     # --- RDJ bays (openings: jambs+lintels only) ---
-    bay_width = 2.4
-    gap = (W - 3*bay_width) / 4.0
-    bay_h_clear = 2.10
-    for i in range(3):
-        x0 = gap + i*(bay_width + gap)
-        make_box(f"BAY{i+1}_JAMB_L","WALL_EXT", x0, D-EXT, z0, EXT, EXT, H-SLAB, elements)
-        make_box(f"BAY{i+1}_JAMB_R","WALL_EXT", x0+bay_width-EXT, D-EXT, z0, EXT, EXT, H-SLAB, elements)
-        make_box(f"BAY{i+1}_LINTEL","WALL_EXT", x0, D-EXT, z0+bay_h_clear, bay_width, EXT, (H-SLAB)-bay_h_clear, elements)
+    # bay_width = 2.4
+    # gap = (W - 3*bay_width) / 4.0
+    # bay_h_clear = 2.10
+    # for i in range(3):
+    #     x0 = gap + i*(bay_width + gap)
+    #     make_box(f"BAY{i+1}_JAMB_L","WALL_EXT", x0, D-EXT, z0, EXT, EXT, H-SLAB, elements)
+    #     make_box(f"BAY{i+1}_JAMB_R","WALL_EXT", x0+bay_width-EXT, D-EXT, z0, EXT, EXT, H-SLAB, elements)
+    #     make_box(f"BAY{i+1}_LINTEL","WALL_EXT", x0, D-EXT, z0+bay_h_clear, bay_width, EXT, (H-SLAB)-bay_h_clear, elements)
 
     # --- Stairs ---
     for i in range(steps):
@@ -296,13 +296,12 @@ def write_collada(dae_path: str, elements: List[Element]):
 
 def main():
     elements = build_model()
-    # manifest JSON
-    Path("duplex_v26c_manifest.json").write_text(json.dumps(
-        [{"id":e.id,"cat":e.cat,"bbox":list(e.bbox)} for e in elements], indent=2
-    ), encoding="utf-8")
     # DAE
-    write_collada("duplex_v26c.dae", elements)
-    print("Wrote duplex_v26c.dae and duplex_v26c_manifest.json")
+    import datetime
+    timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    dae_filename = f"duplex_{timestamp}.dae"
+    write_collada(dae_filename, elements)
+    print(f"Wrote {dae_filename}.dae")
 
 if __name__ == "__main__":
     main()

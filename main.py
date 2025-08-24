@@ -179,11 +179,7 @@ def build_model():
     # Entrance door: left seg + lintel + right seg
     door_end_x = W - EXT - entrance_offset_from_east
     door_x0 = door_end_x - entrance_door_w
-    if door_x0 > 0:
-        make_box("W_EXT_S_UP_L","WALL_EXT", 0,0,z1, door_x0, EXT, H-SLAB, elements)
-    make_box("ENT_LINTEL","WALL_EXT", door_x0, 0, z1+entrance_door_h, entrance_door_w, EXT, (H-SLAB)-entrance_door_h, elements)
-    if door_end_x < W:
-        make_box("W_EXT_S_UP_R","WALL_EXT", door_end_x,0,z1, W-door_end_x, EXT, H-SLAB, elements)
+    # South wall will be created with bathroom window below
     # North wall will be created with bay opening in bedroom 1 below
     make_box("W_EXT_W_UP","WALL_EXT", 0,0,z1, EXT,D,H-SLAB, elements)
     make_box("W_EXT_E_UP","WALL_EXT", W-EXT,0,z1, EXT,D,H-SLAB, elements)
@@ -267,6 +263,43 @@ def build_model():
     for bay_x0, bay_x1 in bay_openings:
         make_box(f"W_EXT_N_UP_LIN_{lin_idx}","WALL_EXT", bay_x0, D-EXT, z1+bedroom1_bay_h_clear, bay_x1-bay_x0, EXT, (H-SLAB)-bedroom1_bay_h_clear, elements)
         lin_idx += 1
+
+    # --- Upper south wall with bathroom window ---
+    # Bathroom window (south wall)
+    bathroom_window_width = 1.0
+    bathroom_window_height = 1.0
+    bathroom_window_start_height = 1.0  # 1 meter from floor
+    # Position window in center of bathroom south wall
+    bathroom_window_center_x = (bath_x0 + bath_x1) / 2.0
+    bathroom_window_x0 = bathroom_window_center_x - bathroom_window_width/2
+    bathroom_window_x1 = bathroom_window_center_x + bathroom_window_width/2
+    
+    # Collect all south wall openings (entrance door + bathroom window) and sort them
+    south_openings = [
+        (door_x0, door_end_x),  # entrance door
+        (bathroom_window_x0, bathroom_window_x1)  # bathroom window
+    ]
+    south_openings.sort()
+    
+    # Create south wall segments around all openings
+    seg_idx = 1
+    x_cur = 0
+    for ox0, ox1 in south_openings:
+        if ox0 > x_cur:
+            make_box(f"W_EXT_S_UP_SEG_{seg_idx}","WALL_EXT", x_cur, 0, z1, ox0-x_cur, EXT, H-SLAB, elements)
+            seg_idx += 1
+        x_cur = ox1
+    if x_cur < W:
+        make_box(f"W_EXT_S_UP_SEG_{seg_idx}","WALL_EXT", x_cur, 0, z1, W-x_cur, EXT, H-SLAB, elements)
+        seg_idx += 1
+    
+    # Lintels and sills for each opening
+    # Entrance door lintel
+    make_box("ENT_LINTEL","WALL_EXT", door_x0, 0, z1+entrance_door_h, entrance_door_w, EXT, (H-SLAB)-entrance_door_h, elements)
+    # Bathroom window sill (bottom part)
+    make_box("W_EXT_S_UP_WIN_SILL","WALL_EXT", bathroom_window_x0, 0, z1, bathroom_window_width, EXT, bathroom_window_start_height, elements)
+    # Bathroom window lintel (top part)
+    make_box("W_EXT_S_UP_WIN_LIN","WALL_EXT", bathroom_window_x0, 0, z1+bathroom_window_start_height+bathroom_window_height, bathroom_window_width, EXT, (H-SLAB)-(bathroom_window_start_height+bathroom_window_height), elements)
 
     return elements
 

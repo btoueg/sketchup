@@ -1,222 +1,291 @@
-# --- Generate Duplex V25 as strict COLLADA and also save this generator as a .py for auditing ---
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# Usage:
+#   python main.py
+# Outputs:
+#   - dae file
+
 from pathlib import Path
+import json
+from typing import List, Tuple
 
-def generate_duplex_v25(dae_path):
-    W = 8.0           # overall X (m)
-    D = 6.0           # overall Y (m)
-    H = 2.5           # story height to underside of slab above (m)
-    SLAB = 0.20       # slab thickness (m)
+# ---------------- Config ----------------
+W, D, H, SLAB = 8.2, 6.2, 2.5, 0.20       # meters
+EXT = 0.07                                # wall thickness
 
-    EXT = 0.15        # exterior & most interior walls (m)
-    INT_CH_DIV = 0.07 # CH1/CH2 partition thickness (m)
+# Stairs / corridor
+stairs_w, stairs_L, steps = 1.0, 4.0, 16
+stairs_y = EXT
+stairs_x = EXT + 2.0                      # 2.15
+step_h = (H - SLAB) / steps
+step_d = stairs_L / steps
 
-    # Stair + corridor
-    stairs_w = 1.0
-    stairs_L = 4.2
-    steps = 16
-    stairs_y = EXT              # 0.15
-    stairs_x = EXT + 2.0        # 2.15
-    step_h = (H - SLAB) / steps
-    step_d = stairs_L / steps
+# Corridor (after +14.5 cm north move)
+corridor_y_bottom = stairs_y + stairs_w   # 1.15
+corridor_y_top    = 2.1                 # new corridor north wall (where bedroom doors are)
+corridor_center_y = (corridor_y_bottom + corridor_y_top) / 2.0
 
-    # Corridor (degagement)
-    corridor_y_bottom = stairs_y + stairs_w          # 1.15
-    corridor_y_top    = 2.295                        # moved +0.145 m north
-    corridor_center_y = (corridor_y_bottom + corridor_y_top) / 2.0
+# Bathroom (south-west)
+bath_x0, bath_x1 = EXT, stairs_x          # [0.15 .. 2.15]
+bath_y0, bath_y1 = 0.0, 4.0
 
-    # Bathroom (south-west)
-    bath_x0, bath_x1 = EXT, stairs_x                 # [0.15 .. 2.15]
-    bath_y0, bath_y1 = 0.0, 3.65                     # south..north
+# Bedrooms divider (shifted ~3 cm west to avoid visual overlap at south junction)
+x_ch_div = 4.22 + EXT
 
-    # Divider between CH2 and CH1
-    x_ch_div = 4.85
+# Doors
+door_w, door_h = 0.80, 2.10
+door_ch2_center_x = x_ch_div - 0.01 - door_w/2.0  # 5 cm west of divider
+door_ch1_center_x = x_ch_div + 0.08 + door_w/2.0  # 5 cm east of divider
+sdb_door_center_y = corridor_center_y             # centered on corridor
+sdb_door_w, sdb_door_h = 0.80, 2.10
 
-    # Bedroom doors (on corridor wall at Y=corridor_y_top), 80 cm width
-    door_w = 0.80
-    door_h = 2.10
-    door_ch2_center_x = x_ch_div - 0.05 - door_w/2.0
-    door_ch1_center_x = x_ch_div + 0.05 + door_w/2.0
+# Entrance (south) door position: 50 cm from east wall
+entrance_offset_from_east = 0.50
+entrance_door_w, entrance_door_h = 0.90, 2.10
 
-    # Bathroom door (on X=2.15), centered on corridor
-    sdb_door_center_y = corridor_center_y
-    sdb_door_w = 0.80
-    sdb_door_h = 2.10
+# RDJ under-stair closing wall
+understair_y = stairs_y + stairs_w        # 1.15
 
-    # Under-stair closing wall (RDJ)
-    understair_y = stairs_y + stairs_w               # 1.15
+# Label / material colors (r,g,b in 0..1)
+COLORS = {
+    "WALL_EXT": (0.75, 0.75, 0.75),
+    "WALL_INT": (0.82, 0.82, 0.82),
+    "WALL_DIV": (0.95, 0.85, 0.20),
+    "SDB_WALL": (0.80, 0.50, 0.80),
+    "SLAB":     (0.70, 0.70, 0.70),
+    "STAIR":    (0.65, 0.65, 0.65),
+}
 
-    positions = []
-    triangles = []
+# ---------------- Element helpers ----------------
+class Element:
+    def __init__(self, eid: str, cat: str, bbox: Tuple[float,float,float,float,float,float]):
+        self.id = eid
+        self.cat = cat
+        self.bbox = bbox  # (x,y,z,dx,dy,dz)
+        self.positions: List[Tuple[float,float,float]] = []
+        self.triangles: List[Tuple[int,int,int]] = []
 
-    def add_vertex(v):
-        positions.append(v)
-        return len(positions) - 1
+def add_box_geom(el: Element, x,y,z, dx,dy,dz):
+    i = len(el.positions)
+    verts = [
+        (x,     y,     z),
+        (x+dx,  y,     z),
+        (x+dx,  y+dy,  z),
+        (x,     y+dy,  z),
+        (x,     y,     z+dz),
+        (x+dx,  y,     z+dz),
+        (x+dx,  y+dy,  z+dz),
+        (x,     y+dy,  z+dz),
+    ]
+    el.positions.extend(verts)
+    faces = [
+        (0,1,2),(0,2,3),  # bottom
+        (4,5,6),(4,6,7),  # top
+        (0,1,5),(0,5,4),  # south
+        (1,2,6),(1,6,5),  # east
+        (2,3,7),(2,7,6),  # north
+        (3,0,4),(3,4,7),  # west
+    ]
+    el.triangles.extend([(i+a, i+b, i+c) for (a,b,c) in faces])
 
-    def add_quad(a,b,c,d):
-        triangles.extend([(a,b,c),(a,c,d)])
+def make_box(eid, cat, x,y,z, dx,dy,dz, elements: List[Element]):
+    el = Element(eid, cat, (x,y,z,dx,dy,dz))
+    add_box_geom(el, x,y,z, dx,dy,dz)
+    elements.append(el)
 
-    def add_box(x,y,z,dx,dy,dz):
-        v0 = add_vertex((x,     y,     z))
-        v1 = add_vertex((x+dx,  y,     z))
-        v2 = add_vertex((x+dx,  y+dy,  z))
-        v3 = add_vertex((x,     y+dy,  z))
-        v4 = add_vertex((x,     y,     z+dz))
-        v5 = add_vertex((x+dx,  y,     z+dz))
-        v6 = add_vertex((x+dx,  y+dy,  z+dz))
-        v7 = add_vertex((x,     y+dy,  z+dz))
-        add_quad(v0,v1,v2,v3)  # bottom
-        add_quad(v4,v5,v6,v7)  # top
-        add_quad(v0,v1,v5,v4)  # south
-        add_quad(v1,v2,v6,v5)  # east
-        add_quad(v2,v3,v7,v6)  # north
-        add_quad(v3,v0,v4,v7)  # west
+# ---------------- Model ----------------
+def build_model():
+    elements: List[Element] = []
 
     # --- Slabs ---
-    add_box(0.0,0.0,0.0, W,D,SLAB)  # RDJ slab
-
+    make_box("SLAB_RDJ","SLAB", 0,0,0, W,D,SLAB, elements)
     z_dalle = H - SLAB
     tre_x0, tre_y0 = stairs_x, stairs_y
     tre_dx, tre_dy = stairs_L, stairs_w
 
-    if tre_y0 > 0:                  # south band
-        add_box(0.0, 0.0, z_dalle, W, tre_y0, SLAB)
-    if tre_y0 + tre_dy < D:         # north band
-        add_box(0.0, tre_y0 + tre_dy, z_dalle, W, D - (tre_y0 + tre_dy), SLAB)
-    if tre_x0 > 0:                  # west band
-        add_box(0.0, tre_y0, z_dalle, tre_x0, tre_dy, SLAB)
-    if tre_x0 + tre_dx < W:         # east band
-        add_box(tre_x0 + tre_dx, tre_y0, z_dalle, W - (tre_x0 + tre_dx), tre_dy, SLAB)
+    # Upper slab parts around the stair opening
+    if tre_y0 > 0:
+        make_box("SLAB_UP_S","SLAB", 0,0,z_dalle, W, tre_y0, SLAB, elements)
+    if tre_y0 + tre_dy < D:
+        make_box("SLAB_UP_N","SLAB", 0, tre_y0+tre_dy, z_dalle, W, D-(tre_y0+tre_dy), SLAB, elements)
+    if tre_x0 > 0:
+        make_box("SLAB_UP_W","SLAB", 0, tre_y0, z_dalle, tre_x0, tre_dy, SLAB, elements)
+    if tre_x0 + tre_dx < W:
+        make_box("SLAB_UP_E","SLAB", tre_x0+tre_dx, tre_y0, z_dalle, W-(tre_x0+tre_dx), tre_dy, SLAB, elements)
 
     # --- RDJ perimeter ---
     z0 = SLAB
-    add_box(0,    0,    z0, W, EXT, H - SLAB)   # south
-    add_box(0, D-EXT,   z0, W, EXT, H - SLAB)   # north
-    add_box(0,    0,    z0, EXT, D, H - SLAB)   # west
-    add_box(W-EXT,0,    z0, EXT, D, H - SLAB)   # east
+    make_box("W_EXT_S_RDJ","WALL_EXT", 0,0,z0, W,EXT,H-SLAB, elements)
+    make_box("W_EXT_N_RDJ","WALL_EXT", 0,D-EXT,z0, W,EXT,H-SLAB, elements)
+    make_box("W_EXT_W_RDJ","WALL_EXT", 0,0,z0, EXT,D,H-SLAB, elements)
+    make_box("W_EXT_E_RDJ","WALL_EXT", W-EXT,0,z0, EXT,D,H-SLAB, elements)
 
-    # RDJ bays: jambs + lintel only (no sill)
+    # --- RDJ bays (openings: jambs+lintels only) ---
     bay_width = 2.4
-    gap = (W - 3*bay_width)/4.0
-    bay_clear_h = 2.10
+    gap = (W - 3*bay_width) / 4.0
+    bay_h_clear = 2.10
     for i in range(3):
         x0 = gap + i*(bay_width + gap)
-        add_box(x0,                D-EXT, z0, EXT, EXT, H - SLAB)            # left jamb
-        add_box(x0 + bay_width-EXT, D-EXT, z0, EXT, EXT, H - SLAB)           # right jamb
-        add_box(x0, D-EXT, z0 + bay_clear_h, bay_width, EXT, (H - SLAB) - bay_clear_h)  # lintel
+        make_box(f"BAY{i+1}_JAMB_L","WALL_EXT", x0, D-EXT, z0, EXT, EXT, H-SLAB, elements)
+        make_box(f"BAY{i+1}_JAMB_R","WALL_EXT", x0+bay_width-EXT, D-EXT, z0, EXT, EXT, H-SLAB, elements)
+        make_box(f"BAY{i+1}_LINTEL","WALL_EXT", x0, D-EXT, z0+bay_h_clear, bay_width, EXT, (H-SLAB)-bay_h_clear, elements)
 
-    # RDJ stair
-    step_h = (H - SLAB)/16.0
-    step_d = stairs_L/16.0
-    for i in range(16):
-        add_box(stairs_x + i*step_d, stairs_y, z0 + i*step_h, step_d, stairs_w, step_h)
+    # --- Stairs ---
+    for i in range(steps):
+        make_box(f"STAIR_STEP_{i+1}","STAIR",
+                 stairs_x + i*step_d, stairs_y, z0 + i*step_h,
+                 step_d, stairs_w, step_h, elements)
 
-    # Under-stair closing wall
-    add_box(stairs_x, understair_y - EXT/2, z0, stairs_L, EXT, H - SLAB)
+    # Under-stair closing wall (RDJ)
+    make_box("W_UNDERSTAIR","WALL_INT", stairs_x, understair_y-EXT/2, z0, stairs_L, EXT, H-SLAB, elements)
 
     # --- Upper perimeter ---
     z1 = H
-    # Entrance door at 50 cm from east
-    door_w_ext = 0.90; door_h_ext = 2.10; offset_from_east = 0.50
-    door_end_x = W - EXT - offset_from_east
-    door_x0 = door_end_x - door_w_ext
+    # Entrance door: left seg + lintel + right seg
+    door_end_x = W - EXT - entrance_offset_from_east
+    door_x0 = door_end_x - entrance_door_w
     if door_x0 > 0:
-        add_box(0, 0, z1, door_x0, EXT, H - SLAB)
-    add_box(door_x0, 0, z1 + door_h_ext, door_w_ext, EXT, (H - SLAB) - door_h_ext)
+        make_box("W_EXT_S_UP_L","WALL_EXT", 0,0,z1, door_x0, EXT, H-SLAB, elements)
+    make_box("ENT_LINTEL","WALL_EXT", door_x0, 0, z1+entrance_door_h, entrance_door_w, EXT, (H-SLAB)-entrance_door_h, elements)
     if door_end_x < W:
-        add_box(door_end_x, 0, z1, W - door_end_x, EXT, H - SLAB)
-    # North/West/East
-    add_box(0, D-EXT, z1, W, EXT, H - SLAB)
-    add_box(0, 0, z1, EXT, D, H - SLAB)
-    add_box(W-EXT, 0, z1, EXT, D, H - SLAB)
+        make_box("W_EXT_S_UP_R","WALL_EXT", door_end_x,0,z1, W-door_end_x, EXT, H-SLAB, elements)
+    make_box("W_EXT_N_UP","WALL_EXT", 0,D-EXT,z1, W,EXT,H-SLAB, elements)
+    make_box("W_EXT_W_UP","WALL_EXT", 0,0,z1, EXT,D,H-SLAB, elements)
+    make_box("W_EXT_E_UP","WALL_EXT", W-EXT,0,z1, EXT,D,H-SLAB, elements)
 
-    # Corridor north wall (with openings), starts at X=2.15 (doesn't cross the bathroom)
+    # --- Corridor north wall with door openings (starts at X=2.15 to avoid crossing bathroom) ---
+    seg_idx = 1
+    lin_idx = 1
     def corridor_wall_with_openings(open_centers_x):
-        opens = [(max(bath_x1, cx - 0.40), min(W-EXT, cx + 0.40)) for cx in open_centers_x]  # 0.80 wide
+        nonlocal seg_idx, lin_idx
+        opens = [(max(bath_x1, cx - door_w/2), min(W-EXT, cx + door_w/2)) for cx in open_centers_x]
         opens.sort()
         x_cur = bath_x1
         for ox0, ox1 in opens:
             if ox0 > x_cur:
-                add_box(x_cur, corridor_y_top - EXT/2, z1, ox0 - x_cur, EXT, H - SLAB)
+                make_box(f"W_CORRIDOR_SEG_{seg_idx}","WALL_INT", x_cur, corridor_y_top-EXT/2, z1, ox0-x_cur, EXT, H-SLAB, elements)
+                seg_idx += 1
             x_cur = ox1
         if x_cur < W - EXT:
-            add_box(x_cur, corridor_y_top - EXT/2, z1, (W - EXT) - x_cur, EXT, H - SLAB)
-        # lintels
+            make_box(f"W_CORRIDOR_SEG_{seg_idx}","WALL_INT", x_cur, corridor_y_top-EXT/2, z1, (W-EXT)-x_cur, EXT, H-SLAB, elements)
+            seg_idx += 1
         for ox0, ox1 in opens:
-            add_box(ox0, corridor_y_top - EXT/2, z1 + 2.10, ox1 - ox0, EXT, (H - SLAB) - 2.10)
+            make_box(f"W_CORRIDOR_LIN_{lin_idx}","WALL_INT", ox0, corridor_y_top-EXT/2, z1+door_h, ox1-ox0, EXT, (H-SLAB)-door_h, elements)
+            lin_idx += 1
 
     corridor_wall_with_openings([door_ch2_center_x, door_ch1_center_x])
 
-    # Bathroom east wall (X=2.15) with door centered on corridor
-    y0 = sdb_door_center_y - 0.40
-    y1 = sdb_door_center_y + 0.40
+    # --- Bathroom east wall with door (X = 2.15), centered on corridor
+    y0 = sdb_door_center_y - sdb_door_w/2
+    y1 = sdb_door_center_y + sdb_door_w/2
     if y0 - bath_y0 > 0:
-        add_box(bath_x1, bath_y0, z1, EXT, y0 - bath_y0, H - SLAB)
+        make_box("W_SDB_E_S","SDB_WALL", bath_x1, bath_y0, z1, EXT, y0-bath_y0, H-SLAB, elements)
     if corridor_y_top - y1 > 0:
-        add_box(bath_x1, y1, z1, EXT, corridor_y_top - y1, H - SLAB)
+        make_box("W_SDB_E_M","SDB_WALL", bath_x1, y1, z1, EXT, corridor_y_top-y1, H-SLAB, elements)
     if bath_y1 - corridor_y_top > 0:
-        add_box(bath_x1, corridor_y_top, z1, EXT, bath_y1 - corridor_y_top, H - SLAB)
-    add_box(bath_x1, y0, z1 + 2.10, EXT, 0.80, (H - SLAB) - 2.10)  # lintel
+        make_box("W_SDB_E_N","SDB_WALL", bath_x1, corridor_y_top, z1, EXT, bath_y1-corridor_y_top, H-SLAB, elements)
+    make_box("W_SDB_E_LIN","SDB_WALL", bath_x1, y0, z1+sdb_door_h, EXT, sdb_door_w, (H-SLAB)-sdb_door_h, elements)
 
-    # Bathroom west wall (X=0.15)
-    add_box(bath_x0, bath_y0, z1, EXT, bath_y1 - bath_y0, H - SLAB)
+    # Bathroom north walls
+    make_box("W_SDB_N","SDB_WALL", bath_x0, bath_y1-EXT, z1, bath_x1-bath_x0, EXT, H-SLAB, elements)
 
-    # Bathroom north wall (Y=3.65), reinstated & aligned
-    add_box(bath_x0, bath_y1 - EXT, z1, bath_x1 - bath_x0, EXT, H - SLAB)
-
-    # CH divider 7 cm
+    # --- CH divider (7 cm) — shifted west by 3 cm ---
     room_depth_north = (D - EXT) - corridor_y_top
-    add_box(x_ch_div, corridor_y_top, z1, INT_CH_DIV, room_depth_north, H - SLAB)
+    make_box("W_DIV_CH","WALL_DIV", x_ch_div, corridor_y_top, z1, EXT, room_depth_north, H-SLAB, elements)
 
-    # --- Write strict DAE ---
-    floats = []
-    for (x,y,z) in positions:
-        floats.extend([x,y,z])
-    idx = [i for tri in triangles for i in tri]
+    return elements
+
+# ---------------- Collada writer ----------------
+def write_collada(dae_path: str, elements: List[Element]):
+    effs = []
+    mats = []
+    for cat,(r,g,b) in COLORS.items():
+        effs.append(f"""
+    <effect id="fx_{cat}">
+      <profile_COMMON>
+        <technique sid="common">
+          <lambert><diffuse><color>{r:.3f} {g:.3f} {b:.3f} 1</color></diffuse></lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>""")
+        mats.append(f"""
+    <material id="mat_{cat}" name="{cat}">
+      <instance_effect url="#fx_{cat}"/>
+    </material>""")
+
+    geoms = []
+    nodes = []
+    for el in elements:
+        floats = []
+        for (x,y,z) in el.positions: floats += [x,y,z]
+        idx = [i for tri in el.triangles for i in tri]
+        gid = f"geo_{el.id}"
+        geoms.append(f"""
+    <geometry id="{gid}" name="{el.id}">
+      <mesh>
+        <source id="{gid}-pos">
+          <float_array id="{gid}-pos-array" count="{len(floats)}">{' '.join(f'{v:.6f}' for v in floats)}</float_array>
+          <technique_common>
+            <accessor source="#{gid}-pos-array" count="{len(el.positions)}" stride="3">
+              <param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="{gid}-vtx">
+          <input semantic="POSITION" source="#{gid}-pos"/>
+        </vertices>
+        <triangles count="{len(el.triangles)}" material="mat">
+          <input semantic="VERTEX" source="#{gid}-vtx" offset="0"/>
+          <p>{' '.join(map(str, idx))}</p>
+        </triangles>
+      </mesh>
+    </geometry>""")
+        nodes.append(f"""
+      <node id="{el.id}" name="{el.id}">
+        <instance_geometry url="#{gid}">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="mat" target="#mat_{el.cat}"/>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>""")
 
     xml = f"""<?xml version="1.0" encoding="UTF-8"?>
 <COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">
   <asset>
-    <contributor><authoring_tool>generate_duplex_v25.py</authoring_tool></contributor>
+    <contributor><authoring_tool>duplex_v26c_generator.py</authoring_tool></contributor>
     <unit name="meter" meter="1"/>
     <up_axis>Z_UP</up_axis>
   </asset>
-  <library_geometries>
-    <geometry id="geom0" name="DuplexV25">
-      <mesh>
-        <source id="geom0-positions">
-          <float_array id="geom0-positions-array" count="{len(floats)}">{' '.join(f'{v:.6f}' for v in floats)}</float_array>
-          <technique_common>
-            <accessor source="#geom0-positions-array" count="{len(positions)}" stride="3">
-              <param name="X" type="float"/>
-              <param name="Y" type="float"/>
-              <param name="Z" type="float"/>
-            </accessor>
-          </technique_common>
-        </source>
-        <vertices id="geom0-vertices">
-          <input semantic="POSITION" source="#geom0-positions"/>
-        </vertices>
-        <triangles count="{len(triangles)}">
-          <input semantic="VERTEX" source="#geom0-vertices" offset="0"/>
-          <p>{' '.join(map(str, idx))}</p>
-        </triangles>
-      </mesh>
-    </geometry>
+
+  <library_effects>{''.join(effs)}
+  </library_effects>
+
+  <library_materials>{''.join(mats)}
+  </library_materials>
+
+  <library_geometries>{''.join(geoms)}
   </library_geometries>
+
   <library_visual_scenes>
-    <visual_scene id="Scene">
-      <node id="node0">
-        <instance_geometry url="#geom0"/>
-      </node>
+    <visual_scene id="Scene">{''.join(nodes)}
     </visual_scene>
   </library_visual_scenes>
-  <scene>
-    <instance_visual_scene url="#Scene"/>
-  </scene>
+
+  <scene><instance_visual_scene url="#Scene"/></scene>
 </COLLADA>"""
     Path(dae_path).write_text(xml, encoding="utf-8")
-    return dae_path
+
+def main():
+    elements = build_model()
+    # manifest JSON
+    Path("duplex_v26c_manifest.json").write_text(json.dumps(
+        [{"id":e.id,"cat":e.cat,"bbox":list(e.bbox)} for e in elements], indent=2
+    ), encoding="utf-8")
+    # DAE
+    write_collada("duplex_v26c.dae", elements)
+    print("Wrote duplex_v26c.dae and duplex_v26c_manifest.json")
 
 if __name__ == "__main__":
-    out = generate_duplex_v25("./duplex_v25.dae")
-    print(out)
+    main()

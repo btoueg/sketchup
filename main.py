@@ -184,7 +184,7 @@ def build_model():
     make_box("ENT_LINTEL","WALL_EXT", door_x0, 0, z1+entrance_door_h, entrance_door_w, EXT, (H-SLAB)-entrance_door_h, elements)
     if door_end_x < W:
         make_box("W_EXT_S_UP_R","WALL_EXT", door_end_x,0,z1, W-door_end_x, EXT, H-SLAB, elements)
-    make_box("W_EXT_N_UP","WALL_EXT", 0,D-EXT,z1, W,EXT,H-SLAB, elements)
+    # North wall will be created with bay opening in bedroom 1 below
     make_box("W_EXT_W_UP","WALL_EXT", 0,0,z1, EXT,D,H-SLAB, elements)
     make_box("W_EXT_E_UP","WALL_EXT", W-EXT,0,z1, EXT,D,H-SLAB, elements)
 
@@ -227,6 +227,27 @@ def build_model():
     # --- CH divider (7 cm) — shifted west by 3 cm ---
     room_depth_north = (D - EXT) - corridor_y_top
     make_box("W_DIV_CH","WALL_DIV", x_ch_div, corridor_y_top, z1, EXT, room_depth_north, H-SLAB, elements)
+
+    # --- Upper north wall with bay opening in bedroom 1 ---
+    # Bedroom 1 bay (east side of divider)
+    bedroom1_bay_width = 2.0
+    bedroom1_bay_h_clear = 2.10
+    # Position bay in center of bedroom 1 (east side)
+    bedroom1_center_x = x_ch_div + (W - x_ch_div) / 2.0
+    bedroom1_bay_center_x = bedroom1_center_x
+    
+    # North wall segments and lintel for bedroom 1 bay
+    bay_x0 = bedroom1_bay_center_x - bedroom1_bay_width/2
+    bay_x1 = bedroom1_bay_center_x + bedroom1_bay_width/2
+    
+    # Create segments around the bay
+    if bay_x0 > EXT:
+        make_box("W_EXT_N_UP_WEST","WALL_EXT", EXT, D-EXT, z1, bay_x0-EXT, EXT, H-SLAB, elements)
+    if bay_x1 < W-EXT:
+        make_box("W_EXT_N_UP_EAST","WALL_EXT", bay_x1, D-EXT, z1, (W-EXT)-bay_x1, EXT, H-SLAB, elements)
+    
+    # Lintel for bedroom 1 bay
+    make_box("W_EXT_N_UP_LINTEL","WALL_EXT", bay_x0, D-EXT, z1+bedroom1_bay_h_clear, bedroom1_bay_width, EXT, (H-SLAB)-bedroom1_bay_h_clear, elements)
 
     return elements
 

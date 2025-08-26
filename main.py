@@ -247,17 +247,18 @@ def build_model():
                  stairs_x + i*step_d, stairs_y, z0 + i*step_h,
                  step_d, stairs_w, step_h, elements)
 
-    # Under-stair: sloped-top wall from floor, top at +0.80 m above stair treads
+    # Under-stair: sloped-top wall from floor, top at +1.0 m above stair treads
     stair_z_start = z0
     stair_z_end = z0 + steps*step_h  # top tread height
-    z_top_start = stair_z_start + 0.80
-    z_top_end = stair_z_end + 0.80
+    guard_rail_height = 1.0
+    z_top_start = stair_z_start + guard_rail_height
+    z_top_end = stair_z_end + guard_rail_height
     make_sloped_wall("W_SLOPED_WALL","WALL_INT", stairs_x, understair_y-EXT, stairs_L, EXT, z0, z_top_start, z_top_end, elements)
-    # Guardrail: 5 cm sloped band, top at +0.80 m above treads
+    # Guardrail: 5 cm sloped band, top at +1.0 m above treads
     rail_thickness = 0.05  # 5 cm
-    # Bottom of band = 0.80 m - thickness (so the TOP aligns at +0.80 m)
-    z_start_bottom = stair_z_start + (0.80 - rail_thickness)
-    z_end_bottom = stair_z_end + (0.80 - rail_thickness)
+    # Bottom of band = 1.0 m - thickness (so the TOP aligns at +1.0 m)
+    z_start_bottom = stair_z_start + (guard_rail_height - rail_thickness)
+    z_end_bottom = stair_z_end + (guard_rail_height - rail_thickness)
     make_sloped_band("W_GUARDRAIL","WALL_INT", stairs_x, EXT, stairs_L, EXT, z_start_bottom, z_end_bottom, rail_thickness, elements)
 
     # Under-stair closing wall (RDJ) with centered standard door opening + lintel
@@ -278,7 +279,8 @@ def build_model():
     # --- Upper perimeter ---
     z1 = H
     upper_clear = H - 2*SLAB  # reduce upper clear height by slab thickness to match RDJ
-    make_box("W_PONY_RAIL","WALL_INT", stairs_x, understair_y, z1, stairs_L, EXT, 0.8, elements)
+    pony_rail_height = guard_rail_height
+    make_box("W_PONY_RAIL","WALL_INT", stairs_x, understair_y, z1, stairs_L, EXT, pony_rail_height, elements)
     # Entrance door: left seg + lintel + right seg
     door_end_x = W - EXT - entrance_offset_from_east
     door_x0 = door_end_x - entrance_door_w
@@ -369,9 +371,9 @@ def build_model():
 
     # --- Upper south wall with bathroom window ---
     # Bathroom window (south wall)
-    bathroom_window_width = 1.0
-    bathroom_window_height = 1.0
-    bathroom_window_start_height = 1.0  # 1 meter from floor
+    bathroom_window_width = 0.97
+    bathroom_window_height = 1.3
+    bathroom_window_start_height = 0.81  # 1 meter from floor
     # Position window in center of bathroom south wall
     bathroom_window_center_x = (bath_x0 + bath_x1) / 2.0
     bathroom_window_x0 = bathroom_window_center_x - bathroom_window_width/2
@@ -511,7 +513,7 @@ def main():
     timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     dae_filename = f"duplex_{timestamp}.dae"
     write_collada(dae_filename, elements)
-    print(f"Wrote {dae_filename}.dae")
+    print(f"Wrote {dae_filename}")
 
 if __name__ == "__main__":
     main()

@@ -380,9 +380,9 @@ def build_model():
     bathroom_window_x1 = bathroom_window_center_x + bathroom_window_width/2
     
     # Center window (south wall)
-    center_window_width = 1.0
-    center_window_height = 1.0
-    center_window_start_height = 1.0  # 1 meter from floor
+    center_window_width = 2.17
+    center_window_height = 1.5
+    center_window_start_height = 0.77  # 1 meter from floor
     # Position window in center of south wall
     center_window_center_x = W / 2.0
     center_window_x0 = center_window_center_x - center_window_width/2

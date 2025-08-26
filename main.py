@@ -27,7 +27,8 @@ import json
 from typing import List, Tuple
 
 # ---------------- Config ----------------
-W, D, H, SLAB = 8.2, 6.2, 2.8, 0.20       # meters (H raised by +0.30 m)
+W, D, SLAB = 8.2, 6.2, 0.27       # meters (H raised by +0.30 m)
+H = 2.5 + 2 * SLAB
 EXT = 0.07                                # wall thickness
 
 # Stairs / corridor
@@ -50,7 +51,7 @@ bath_y0, bath_y1 = 0.0, 4.0
 x_ch_div = 4.22 + EXT
 
 # Doors
-door_w, door_h = 0.80, 2.10
+door_w, door_h = 0.80, 2.15
 door_ch2_center_x = x_ch_div - 0.01 - door_w/2.0  # 5 cm west of divider
 door_ch1_center_x = x_ch_div + 0.08 + door_w/2.0  # 5 cm east of divider
 sdb_door_center_y = corridor_center_y             # centered on corridor

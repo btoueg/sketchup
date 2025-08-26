@@ -105,6 +105,81 @@ def add_box_geom(el: Element, x,y,z, dx,dy,dz):
     ]
     el.triangles.extend([(i+a, i+b, i+c) for (a,b,c) in faces])
 
+def add_sloped_band_geom(el: Element, x, y, dx, dy, z_start_bottom, z_end_bottom, band_height):
+    """Create a prism whose top and bottom faces are parallel and sloped along X.
+    The bottom edge heights vary linearly from z_start_bottom to z_end_bottom.
+    band_height defines the constant thickness between bottom and top faces.
+    """
+    i = len(el.positions)
+    # Bottom edge heights vary linearly along x
+    # Four bottom vertices (x side)
+    verts = [
+        (x,       y,        z_start_bottom),
+        (x+dx,    y,        z_end_bottom),
+        (x+dx,    y+dy,     z_end_bottom),
+        (x,       y+dy,     z_start_bottom),
+        # Top edge heights are bottom + band_height
+        (x,       y,        z_start_bottom + band_height),
+        (x+dx,    y,        z_end_bottom   + band_height),
+        (x+dx,    y+dy,     z_end_bottom   + band_height),
+        (x,       y+dy,     z_start_bottom + band_height),
+    ]
+    el.positions.extend(verts)
+    faces = [
+        # bottom face (as two triangles)
+        (0,1,2),(0,2,3),
+        # top face
+        (4,5,6),(4,6,7),
+        # south face
+        (0,1,5),(0,5,4),
+        # east face
+        (1,2,6),(1,6,5),
+        # north face
+        (2,3,7),(2,7,6),
+        # west face
+        (3,0,4),(3,4,7),
+    ]
+    el.triangles.extend([(i+a, i+b, i+c) for (a,b,c) in faces])
+
+def make_sloped_band(eid, cat, x, y, dx, dy, z_start_bottom, z_end_bottom, band_height, elements: List[Element]):
+    """High-level helper for a sloped-thickness band (e.g., guardrail)."""
+    el = Element(eid, cat, (x, y, z_start_bottom, dx, dy, band_height))
+    add_sloped_band_geom(el, x, y, dx, dy, z_start_bottom, z_end_bottom, band_height)
+    elements.append(el)
+
+def add_sloped_top_wall_geom(el: Element, x, y, dx, dy, z_bottom, z_top_start, z_top_end):
+    """Create a wall volume from a flat bottom (z_bottom) to a top face
+    that slopes linearly along X from z_top_start to z_top_end."""
+    i = len(el.positions)
+    verts = [
+        # bottom rectangle (flat at z_bottom)
+        (x,       y,    z_bottom),
+        (x+dx,    y,    z_bottom),
+        (x+dx,    y+dy, z_bottom),
+        (x,       y+dy, z_bottom),
+        # top rectangle (sloped from z_top_start to z_top_end)
+        (x,       y,    z_top_start),
+        (x+dx,    y,    z_top_end),
+        (x+dx,    y+dy, z_top_end),
+        (x,       y+dy, z_top_start),
+    ]
+    el.positions.extend(verts)
+    faces = [
+        (0,1,2),(0,2,3),  # bottom
+        (4,5,6),(4,6,7),  # top
+        (0,1,5),(0,5,4),  # south
+        (1,2,6),(1,6,5),  # east
+        (2,3,7),(2,7,6),  # north
+        (3,0,4),(3,4,7),  # west
+    ]
+    el.triangles.extend([(i+a, i+b, i+c) for (a,b,c) in faces])
+
+def make_sloped_wall(eid, cat, x, y, dx, dy, z_bottom, z_top_start, z_top_end, elements: List[Element]):
+    """High-level helper for a sloped-top wall rising from the floor."""
+    el = Element(eid, cat, (x, y, z_bottom, dx, dy, max(z_top_start, z_top_end) - z_bottom))
+    add_sloped_top_wall_geom(el, x, y, dx, dy, z_bottom, z_top_start, z_top_end)
+    elements.append(el)
+
 def make_box(eid, cat, x,y,z, dx,dy,dz, elements: List[Element]):
     el = Element(eid, cat, (x,y,z,dx,dy,dz))
     add_box_geom(el, x,y,z, dx,dy,dz)
@@ -171,11 +246,25 @@ def build_model():
                  stairs_x + i*step_d, stairs_y, z0 + i*step_h,
                  step_d, stairs_w, step_h, elements)
 
+    # Under-stair: sloped-top wall from floor, top at +0.80 m above stair treads
+    stair_z_start = z0
+    stair_z_end = z0 + steps*step_h  # top tread height
+    z_top_start = stair_z_start + 0.80
+    z_top_end = stair_z_end + 0.80
+    make_sloped_wall("W_SLOPED_WALL","WALL_INT", stairs_x, understair_y-EXT, stairs_L, EXT, z0, z_top_start, z_top_end, elements)
+    # Guardrail: 5 cm sloped band, top at +0.80 m above treads
+    rail_thickness = 0.05  # 5 cm
+    # Bottom of band = 0.80 m - thickness (so the TOP aligns at +0.80 m)
+    z_start_bottom = stair_z_start + (0.80 - rail_thickness)
+    z_end_bottom = stair_z_end + (0.80 - rail_thickness)
+    make_sloped_band("W_GUARDRAIL","WALL_INT", stairs_x, EXT, stairs_L, EXT, z_start_bottom, z_end_bottom, rail_thickness, elements)
+
     # Under-stair closing wall (RDJ)
-    make_box("W_UNDERSTAIR","WALL_INT", stairs_x, understair_y-EXT/2, z0, stairs_L, EXT, H-SLAB, elements)
+    make_box("W_UNDERSTAIR","WALL_INT", stairs_x+stairs_L, understair_y-EXT, z0, 1, EXT, H-SLAB, elements)
 
     # --- Upper perimeter ---
     z1 = H
+    make_box("W_PONY_RAIL","WALL_INT", stairs_x, understair_y, z1, stairs_L, EXT, 0.8, elements)
     # Entrance door: left seg + lintel + right seg
     door_end_x = W - EXT - entrance_offset_from_east
     door_x0 = door_end_x - entrance_door_w

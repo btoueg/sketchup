@@ -60,7 +60,7 @@ end
 face = ents.grep(Sketchup::Face)
 .select { |f| (f.normal.x.abs > 0.99) }          # plan ~YZ
 .max_by { |f| f.area }                           # la plus grande
-return g unless face&.valid?
+return g unless face && face.valid?
 
 face.reverse! if face.normal.x < 0 # normal vers +X
 face.pushpull(m(thickness))        # extrusion
@@ -157,7 +157,7 @@ MODEL.start_operation("Build Duplex (portage)", true)
 
 # Nettoyage ancien groupe si relance
 old = ENT.grep(Sketchup::Group).find { |g| g.name == "Duplex_Port" }
-old&.erase!
+old.erase! if old
 
 root = ENT.add_group
 root.name = "Duplex_Port"

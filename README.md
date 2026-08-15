@@ -56,7 +56,8 @@ Toutes les dimensions sont écrites en mètres dans `duplex.rb`, puis converties
 - hauteur libre de l’étage : `2,50 m` ;
 - escalier : `1 × 4 m`, 16 marches ;
 - portes des chambres : `0,80 × 2,15 m` ;
-- porte d’entrée : `0,90 × 2,10 m`.
+- porte d’entrée : `0,90 × 2,10 m` ;
+- distance entre la marche haute et la porte d’entrée : `68 cm`.
 
 Les coordonnées suivent la convention `(x, y, z)`, avec `z` vertical.
 

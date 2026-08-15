@@ -274,6 +274,7 @@ module ApartmentDuplex
       bathroom_door_height = 2.10
       entrance_door_width = 0.90
       entrance_door_height = 2.10
+      entrance_door_distance_from_top_step = 0.68
 
       ground_z = SLAB
       ground_clear_height = H - SLAB
@@ -370,8 +371,10 @@ module ApartmentDuplex
       )
 
       # Murs extérieurs de l'étage.
-      entrance_door_end_x = W - EXT - 0.50
-      entrance_door_x = entrance_door_end_x - entrance_door_width
+      # Mesure sur site : 68 cm entre le bord de la première marche côté
+      # étage et le tableau de la porte d'entrée le plus proche.
+      top_step_x = stairs_x + (step_count - 1) * step_depth
+      entrance_door_x = top_step_x + entrance_door_distance_from_top_step
 
       bathroom_window_width = 0.97
       bathroom_window_height = 1.30

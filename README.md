@@ -1,147 +1,143 @@
 # Modélisation paramétrique de l’appartement dans SketchUp
 
-Ce dépôt contient les premières expérimentations pour reconstruire en 3D un appartement en duplex à partir de dimensions codées.
+Ce dépôt reconstruit un appartement en duplex directement dans SketchUp avec son API Ruby.
 
-Le projet a suivi deux approches :
+Le modèle est généré sous forme de groupes SketchUp natifs : les murs restent éditables, les portes et fenêtres sont de vraies ouvertures et les familles d’éléments peuvent être affichées ou masquées grâce aux tags. L’ancienne chaîne Python → COLLADA a été retirée au profit de ce fichier Ruby unique.
 
-1. générer le bâtiment en Python au format COLLADA (`.dae`), puis l’importer dans SketchUp 2017 ;
-2. construire directement la géométrie dans SketchUp avec son API Ruby.
+## Démarrage rapide avec SketchUp 2017
 
-La seconde approche est désormais la direction privilégiée : elle évite l’étape d’import et permet de créer directement des groupes, des matières et des tags SketchUp. Le portage Ruby reste toutefois partiel ; `main.py` est encore la description la plus complète du modèle.
+1. Installer [SketchUp Make 2017 FR 64 bits](https://archive.org/download/sketchupmake2017/sketchupmake-2017-2-2555-90783-fr-x64.exe).
+2. Ouvrir un nouveau document SketchUp.
+3. Ouvrir **Fenêtre → Console Ruby**.
+4. Charger le script.
 
-## Générer le modèle dans Sketchup avec Ruby
+Depuis ce dépôt placé dans WSL :
 
-Télécharger SketchUp Make 2017 FR 64 bits ici : https://archive.org/download/sketchupmake2017/sketchupmake-2017-2-2555-90783-fr-x64.exe
-
-Ouvre un nouveau document SketchUp.
-
-Ouvre Fenêtre → Console Ruby.
-
-Dans la console, charge le script avec son chemin absolu.:
-
+```ruby
 load "//wsl.localhost/Ubuntu-22.04/home/benjamin/dev/sketchup/duplex.rb"
+```
+
+Depuis un dossier Windows :
+
+```ruby
+load "C:/chemin/vers/sketchup/duplex.rb"
+```
+
+Le script crée un groupe racine nommé `Duplex_Port`. Pour appliquer une modification du code, relancer simplement la même commande `load` : l’ancien groupe est remplacé par le nouveau modèle.
+
+Ne pas placer de modifications manuelles à l’intérieur de `Duplex_Port` avant une régénération, car elles seraient supprimées avec l’ancienne version du groupe. Enregistrer le document en `.skp` lorsque le résultat doit être conservé.
 
 ## État du modèle
 
-Les dimensions sont exprimées en mètres dans les sources :
+Le script construit actuellement :
 
-- emprise extérieure : `8,20 × 6,20 m` ;
-- dalle : `27 cm` ;
-- cloisons et murs modélisés : `7 cm` ;
-- deux niveaux, rez-de-jardin et étage ;
-- escalier droit de `1 × 4 m`, composé de 16 marches ;
-- salle de bains, couloir et séparation des chambres à l’étage ;
-- ouvertures, garde-corps et mur sous escalier dans la version Python complète.
+- les dalles du rez-de-jardin et de l’étage, avec une vraie trémie ;
+- les murs périphériques des deux niveaux ;
+- les trois baies du rez-de-jardin ;
+- les deux baies des chambres ;
+- la porte d’entrée, la fenêtre de la salle de bains et la fenêtre centrale ;
+- la salle de bains et sa porte ;
+- le couloir et les deux portes des chambres ;
+- la cloison séparative entre les chambres ;
+- l’escalier de 16 marches ;
+- le mur incliné, le garde-corps, le muret de trémie et la fermeture sous escalier avec porte.
+
+La toiture est volontairement absente.
 
 Ce modèle est un outil de conception personnel, pas un plan d’exécution. Les dimensions doivent être vérifiées sur place avant tout usage lié à des travaux.
 
-## Contenu du dépôt
+## Dimensions principales
 
-| Fichier | Rôle |
+Toutes les dimensions sont écrites en mètres dans `duplex.rb`, puis converties en pouces, unité interne de SketchUp.
+
+- emprise extérieure : `8,20 × 6,20 m` ;
+- dalle : `27 cm` ;
+- murs et cloisons : `7 cm` ;
+- hauteur libre de l’étage : `2,50 m` ;
+- escalier : `1 × 4 m`, 16 marches ;
+- portes des chambres : `0,80 × 2,15 m` ;
+- porte d’entrée : `0,90 × 2,10 m`.
+
+Les coordonnées suivent la convention `(x, y, z)`, avec `z` vertical.
+
+## Tags et retours sur le modèle
+
+Chaque élément est placé dans un groupe nommé et reçoit un tag correspondant à sa catégorie. Pour communiquer un retour précis, indiquer idéalement le nom du groupe et son tag, par exemple :
+
+```text
+W_EXT_S_UP / WALL_EXT : déplacer la fenêtre centrale de 10 cm vers l’est
+W_CORRIDOR / WALL_INT : élargir la porte de la chambre 1
+W_PONY_RAIL / WALL_INT : réduire la hauteur à 90 cm
+```
+
+| Tag | Contenu |
 | --- | --- |
-| `duplex.rb` | Portage actuel vers l’API Ruby de SketchUp. Construit le modèle directement dans le document actif. |
-| `main.py` | Générateur Python le plus complet. Produit un fichier COLLADA horodaté. |
-| `main_simple.py` | Variante/snapshot simplifié dans lequel plusieurs ouvertures et cloisons sont désactivées. |
-| `duplex_ruby.txt` | Version antérieure du portage Ruby, conservée comme archive de travail. |
-| `duplex_20250827_124553.dae` | Exemple de fichier généré et importable dans SketchUp. |
-| `warehouse/` | Composants SketchUp récupérés pour l’aménagement : ventilateurs, écran de projection, buffet, etc. |
+| `SLAB` | Dalles et trémie |
+| `WALL_EXT` | Murs extérieurs et leurs ouvertures |
+| `WALL_INT` | Couloir et éléments autour de l’escalier |
+| `STAIR` | Marches de l’escalier |
+| `SDB_WALL` | Murs de la salle de bains |
+| `WALL_DIV` | Séparation entre les chambres |
 
-## Approche Ruby — direction actuelle
+Les principaux groupes sont visibles dans la Structure de SketchUp :
 
-Le script Ruby utilise l’API embarquée dans SketchUp. Il ne peut donc pas être exécuté avec la commande `ruby` dans un terminal.
+```text
+Duplex_Port
+├── SLAB_RDJ, SLAB_UP
+├── W_EXT_*_RDJ, W_EXT_*_UP
+├── STAIR_STEP_01 … STAIR_STEP_16
+├── W_SLOPED_WALL, W_GUARDRAIL, W_PONY_RAIL
+├── W_UNDERSTAIR, W_CORRIDOR
+├── W_SDB_E, W_SDB_N
+└── W_DIV_CH
+```
 
-### Exécution dans SketchUp
+## Organisation du script
 
-1. Ouvrir un document vide, ou une copie du modèle de travail.
-2. Ouvrir **Fenêtre → Console Ruby**.
-3. Charger le script avec un chemin absolu :
+Le code est isolé dans le module `ApartmentDuplex` pour ne pas ajouter de méthodes globales à SketchUp.
 
-   ```ruby
-   load "C:/chemin/vers/sketchup/duplex.rb"
-   ```
+Les primitives principales sont :
 
-   Sur macOS :
+- `add_box` pour les volumes rectangulaires ;
+- `add_wall_with_openings` pour créer un mur complet avec plusieurs portes ou fenêtres ;
+- `add_slab_with_rect_hole` pour la dalle haute et sa trémie ;
+- `add_profile_prism_x` pour les éléments inclinés de l’escalier.
 
-   ```ruby
-   load "/chemin/vers/sketchup/duplex.rb"
-   ```
+`add_wall_with_openings` dessine les contours des ouvertures avant d’extruder le mur. Une façade reste donc un groupe unique, au lieu d’être décomposée en linteaux, allèges et segments latéraux.
 
-4. Enregistrer ensuite le document au format `.skp`.
+La génération est exécutée dans une opération SketchUp unique. Si une erreur survient, l’opération est annulée afin de ne pas laisser un modèle partiellement reconstruit.
 
-Le script crée un groupe racine nommé `Duplex_Port`. Chaque élément est placé dans un sous-groupe nommé, avec une matière et un tag correspondant à sa catégorie (`SLAB`, `WALL_EXT`, `STAIR`, `SDB_WALL` ou `WALL_DIV`).
+## Modifier le modèle
 
-Une nouvelle exécution supprime puis reconstruit uniquement l’ancien groupe `Duplex_Port`. Éviter de placer des modifications manuelles à l’intérieur de ce groupe : elles seraient perdues au prochain chargement du script.
+Les dimensions générales sont regroupées au début du module :
 
-### Compatibilité SketchUp 2017
+```ruby
+W = 8.2
+D = 6.2
+SLAB = 0.27
+H = 2.5 + 2 * SLAB
+EXT = 0.07
+```
 
-SketchUp 2017 embarque Ruby 2.2.4. Le script évite notamment l’opérateur de navigation sûre `&.`, arrivé avec Ruby 2.3, afin de rester compatible avec cette version.
+Les dimensions propres aux pièces, ouvertures et escaliers se trouvent au début de la méthode `ApartmentDuplex.build`. Les tableaux `south_openings`, `north_openings`, `ground_bays` et `corridor_openings` décrivent les percements des murs.
 
-Références : [notes de version de l’API SketchUp](https://ruby.sketchup.com/file.ReleaseNotes.html) et [présentation de la console Ruby](https://help.sketchup.com/en/sketchup/developing-tools-sketchup-ruby-api-and-console).
+Après chaque modification, enregistrer le fichier puis relancer `load` dans la console Ruby.
 
-### Limites actuelles du portage
+## Compatibilité
 
-`duplex.rb` construit actuellement :
+Le script cible SketchUp 2017, qui embarque Ruby 2.2.4. Il évite les syntaxes Ruby plus récentes et n’utilise aucune dépendance externe.
 
-- les deux dalles, avec une trémie unique dans la dalle haute ;
-- les murs périphériques des deux niveaux ;
-- les 16 marches de l’escalier ;
-- deux murs de la salle de bains, dont un avec ouverture de porte ;
-- la cloison entre les chambres.
-
-Il ne reprend pas encore toute la géométrie de `main.py`, notamment les baies et fenêtres, les portes des chambres et de l’entrée, le mur et le garde-corps de l’escalier, ainsi que la fermeture sous escalier.
-
-## Approche Python — génération COLLADA
-
-Cette approche reste utile pour reconstruire la version la plus complète du modèle ou comparer le résultat du portage Ruby.
-
-### Prérequis
-
-- Python 3.6 ou plus récent ;
-- aucune dépendance externe : seule la bibliothèque standard est utilisée.
-
-### Génération
-
-Depuis la racine du dépôt :
+Une vérification syntaxique peut être lancée hors de SketchUp avec :
 
 ```bash
-python3 main.py
+ruby -c duplex.rb
 ```
 
-Le script écrit dans le dossier courant un fichier du type :
+La géométrie doit néanmoins être testée dans SketchUp, car son API Ruby n’est disponible que dans l’application.
 
-```text
-duplex_YYYYMMDD_HHMMSS.dae
-```
+## Mobilier
 
-Le fichier déclare le mètre comme unité et l’axe vertical `Z_UP`. Il peut ensuite être ouvert dans SketchUp 2017 avec **Fichier → Importer**, en choisissant le format COLLADA (`.dae`). Après contrôle des dimensions, enregistrer le document au format SketchUp.
-
-Le générateur a été vérifié avec Python 3 : il produit actuellement 64 éléments géométriques et six matières.
-
-## Modifier les dimensions
-
-Les paramètres principaux se trouvent au début de `main.py` et de `duplex.rb` :
-
-```text
-W, D, SLAB       largeur, profondeur et épaisseur des dalles
-H                hauteur de référence entre niveaux
-EXT              épaisseur des murs
-stairs_*         position et dimensions de l’escalier
-corridor_*       limites du couloir
-bath_*           emprise de la salle de bains
-x_ch_div         position de la séparation des chambres
-door_*           dimensions et positions des portes
-```
-
-Les coordonnées suivent la convention `(x, y, z)`, avec `z` vertical. Le code Python travaille directement en mètres. Le code Ruby conserve les paramètres en mètres puis les convertit en pouces, unité interne de SketchUp, grâce à la fonction `m`.
-
-## Suite envisagée
-
-- tester l’ensemble de `duplex.rb` dans SketchUp 2017 ;
-- terminer la parité fonctionnelle avec `main.py` ;
-- regrouper toutes les dimensions dans une configuration plus lisible ;
-- ajouter les composants de `warehouse/` sans les intégrer à la reconstruction paramétrique ;
-- ajouter une vue de référence et quelques contrôles automatiques de dimensions ;
-- supprimer ou archiver les snapshots devenus inutiles une fois le portage stabilisé.
+Le dossier `warehouse/` contient quelques composants SketchUp destinés à l’aménagement : ventilateurs, écran de projection et buffet. Ils ne sont pas insérés automatiquement dans la reconstruction paramétrique.
 
 ## Licence
 

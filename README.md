@@ -37,6 +37,7 @@ Le script construit actuellement :
 - les deux baies des chambres ;
 - la porte d’entrée, la fenêtre de la salle de bains et la fenêtre centrale ;
 - la salle de bains et sa porte ;
+- la buanderie accessible depuis l’entrée ;
 - le couloir et les deux portes des chambres ;
 - la cloison séparative entre les chambres ;
 - l’escalier de 16 marches ;
@@ -57,7 +58,9 @@ Toutes les dimensions sont écrites en mètres dans `duplex.rb`, puis converties
 - escalier : `1 × 4 m`, 16 marches ;
 - portes des chambres : `0,80 × 2,15 m` ;
 - porte d’entrée : `0,90 × 2,10 m` ;
-- distance entre la marche haute et la porte d’entrée : `68 cm`.
+- distance entre la marche haute et la porte d’entrée : `68 cm` ;
+- intérieur de la buanderie : largeur `77,3 cm`, profondeur `116 cm` ;
+- porte de la buanderie : `0,73 × 2,10 m`.
 
 Les coordonnées suivent la convention `(x, y, z)`, avec `z` vertical.
 
@@ -78,6 +81,7 @@ W_PONY_RAIL / WALL_INT : réduire la hauteur à 90 cm
 | `WALL_INT` | Couloir et éléments autour de l’escalier |
 | `STAIR` | Marches de l’escalier |
 | `SDB_WALL` | Murs de la salle de bains |
+| `LAUNDRY_WALL` | Cloisons de la buanderie |
 | `WALL_DIV` | Séparation entre les chambres |
 
 Les principaux groupes sont visibles dans la Structure de SketchUp :
@@ -90,6 +94,7 @@ Duplex_Port
 ├── W_SLOPED_WALL, W_GUARDRAIL, W_PONY_RAIL
 ├── W_UNDERSTAIR, W_CORRIDOR
 ├── W_SDB_E, W_SDB_N
+├── W_LAUNDRY_S, W_LAUNDRY_W
 └── W_DIV_CH
 ```
 

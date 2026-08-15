@@ -19,6 +19,7 @@ module ApartmentDuplex
     "WALL_INT" => [210, 210, 210, 255],
     "STAIR"    => [160, 160, 160, 255],
     "SDB_WALL" => [210, 210, 240, 255],
+    "LAUNDRY_WALL" => [220, 235, 210, 255],
     "WALL_DIV" => [200, 220, 250, 255]
   }
 
@@ -276,6 +277,11 @@ module ApartmentDuplex
       entrance_door_height = 2.10
       entrance_door_distance_from_top_step = 0.68
 
+      laundry_interior_width = 0.773
+      laundry_interior_depth = 1.16
+      laundry_door_width = 0.73
+      laundry_door_height = 2.10
+
       ground_z = SLAB
       ground_clear_height = H - SLAB
       upper_slab_z = H - SLAB
@@ -414,6 +420,7 @@ module ApartmentDuplex
 
       # Cloison du couloir avec les deux portes de chambre.
       corridor_wall_x = bath_x1
+      corridor_wall_y = corridor_y_top - EXT / 2.0
       corridor_wall_length = (W - EXT) - corridor_wall_x
       corridor_openings = [
         opening(
@@ -431,8 +438,29 @@ module ApartmentDuplex
       ]
       elements << add_wall_with_openings(
         root, "W_CORRIDOR", "WALL_INT",
-        corridor_wall_x, corridor_y_top - EXT / 2.0, upper_z,
+        corridor_wall_x, corridor_wall_y, upper_z,
         corridor_wall_length, upper_clear_height, EXT, :x, corridor_openings
+      )
+
+      # Buanderie dans l'angle sud-est formé par le couloir et le mur
+      # extérieur est. Les coordonnées sont calculées depuis les faces
+      # intérieures afin de garantir les dimensions utiles mesurées.
+      laundry_west_x = (W - EXT) - laundry_interior_width - EXT
+      laundry_south_y = corridor_wall_y - laundry_interior_depth - EXT
+      laundry_south_wall_length = (W - EXT) - laundry_west_x
+      laundry_west_wall_length = corridor_wall_y - laundry_south_y
+      laundry_door_offset = EXT + (laundry_interior_depth - laundry_door_width) / 2.0
+
+      elements << add_box(
+        root, "W_LAUNDRY_S", "LAUNDRY_WALL",
+        laundry_west_x, laundry_south_y, upper_z,
+        laundry_south_wall_length, EXT, upper_clear_height
+      )
+      elements << add_wall_with_openings(
+        root, "W_LAUNDRY_W", "LAUNDRY_WALL",
+        laundry_west_x, laundry_south_y, upper_z,
+        laundry_west_wall_length, upper_clear_height, EXT, :y,
+        [opening(laundry_door_offset, laundry_door_width, 0.0, laundry_door_height)]
       )
 
       # Salle de bains : un mur complet avec une vraie ouverture de porte.

@@ -22,6 +22,7 @@ module ApartmentDuplex
     "LAUNDRY_WALL" => [220, 235, 210, 255],
     "TECHNICAL" => [235, 205, 175, 255],
     "KITCHEN" => [205, 185, 155, 255],
+    "CLOSET" => [190, 175, 160, 255],
     "WALL_DIV" => [200, 220, 250, 255]
   }
 
@@ -328,6 +329,12 @@ module ApartmentDuplex
       kitchen_counter_depth = 0.62
       kitchen_counter_height = 0.90
       kitchen_tall_unit_width = 0.68
+      kitchen_wall_unit_depth = 0.37
+      kitchen_wall_unit_clearance = 0.70
+
+      closet_panel_width = 1.00
+      closet_panel_thickness = 0.02
+      closet_track_offset = 0.03
 
       ground_z = SLAB
       ground_clear_height = H - SLAB
@@ -395,6 +402,46 @@ module ApartmentDuplex
         EXT, kitchen_tall_unit_y, ground_z,
         kitchen_counter_depth, kitchen_tall_unit_width, ground_clear_height
       )
+      kitchen_wall_unit_bottom = ground_z + kitchen_counter_height + kitchen_wall_unit_clearance
+      kitchen_wall_unit_height = ground_clear_height - kitchen_counter_height - kitchen_wall_unit_clearance
+      elements << add_box(
+        root, "KITCHEN_WALL_UNIT_RDJ", "KITCHEN",
+        EXT, kitchen_counter_y, kitchen_wall_unit_bottom,
+        kitchen_wall_unit_depth, kitchen_counter_length, kitchen_wall_unit_height
+      )
+
+      # Placard au sud de la colonne technique. Les panneaux de 1 m alternent
+      # sur deux rails et se chevauchent pour couvrir les 2,82 m disponibles.
+      closet_y = EXT
+      closet_length = technical_column_y - closet_y
+      closet_panel_step = (closet_length - closet_panel_width) / 2.0
+      closet_front_x = EXT + technical_column_depth
+      closet_front_track_x = closet_front_x - closet_panel_thickness
+      closet_rear_track_x = closet_front_track_x - closet_track_offset
+
+      closet_panel_1 = add_box(
+        root, "CLOSET_PANEL_1_RDJ", "CLOSET",
+        closet_front_track_x, closet_y, ground_z,
+        closet_panel_thickness, closet_panel_width, ground_clear_height
+      )
+      closet_panel_1.set_attribute("meta", "track", 1)
+      elements << closet_panel_1
+
+      closet_panel_2 = add_box(
+        root, "CLOSET_PANEL_2_RDJ", "CLOSET",
+        closet_rear_track_x, closet_y + closet_panel_step, ground_z,
+        closet_panel_thickness, closet_panel_width, ground_clear_height
+      )
+      closet_panel_2.set_attribute("meta", "track", 2)
+      elements << closet_panel_2
+
+      closet_panel_3 = add_box(
+        root, "CLOSET_PANEL_3_RDJ", "CLOSET",
+        closet_front_track_x, closet_y + 2 * closet_panel_step, ground_z,
+        closet_panel_thickness, closet_panel_width, ground_clear_height
+      )
+      closet_panel_3.set_attribute("meta", "track", 1)
+      elements << closet_panel_3
 
       # Îlot central : longueur parallèle au mur ouest et largeur parallèle au
       # mur nord. Les retraits sont mesurés entre les faces les plus proches.

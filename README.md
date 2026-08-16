@@ -129,6 +129,8 @@ Duplex_Port
 
 Le code est isolé dans le module `ApartmentDuplex` pour ne pas ajouter de méthodes globales à SketchUp.
 
+Les cloisons de l’étage sont raccordées face contre face : leurs volumes ne se superposent pas dans les angles et les jonctions en T.
+
 La texture `textures/light-oak-parquet.png` est appliquée directement à la face supérieure de `SLAB_RDJ`. Elle est calibrée sur une tuile physique de `252 × 280 cm`, composée d’un motif assemblé en miroir sur deux colonnes et deux rangées. Cela correspond à vingt-huit largeurs de latte et quatre longueurs, tout en conservant des lattes de `9 × 70 cm`. Son axe long est aligné avec la cuisine et le mur ouest.
 
 La zone cuisine est découpée dans cette même face, sans ajouter de surépaisseur, puis reçoit la texture `textures/dark-gray-granite-tile.png`. Son aspect pierre gris chaud, nuagé et légèrement brossé s’inspire de la photo de référence `IMG_6586.jpeg`. Elle s’étend de la face intérieure du mur ouest au bord est de l’îlot, et du bord sud du plan de travail à la face intérieure du mur nord. Le matériau est calibré sur des dalles de `60 × 60 cm` ; les dalles incomplètes sont naturellement coupées aux limites de la zone.

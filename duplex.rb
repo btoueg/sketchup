@@ -760,7 +760,8 @@ module ApartmentDuplex
       elements << add_box(root, "W_EXT_E_UP", "WALL_EXT", W - EXT, 0, upper_z, EXT, D, upper_clear_height)
 
       # Cloison du couloir avec les deux portes de chambre.
-      corridor_wall_x = bath_x1
+      # Elle démarre contre la face est de W_SDB_E, sans pénétrer la cloison.
+      corridor_wall_x = bath_x1 + EXT
       corridor_wall_y = corridor_y_top - EXT / 2.0
       corridor_wall_length = (W - EXT) - corridor_wall_x
       corridor_openings = [
@@ -788,13 +789,14 @@ module ApartmentDuplex
       # intérieures afin de garantir les dimensions utiles mesurées.
       laundry_west_x = (W - EXT) - laundry_interior_width - EXT
       laundry_south_y = corridor_wall_y - laundry_interior_depth - EXT
-      laundry_south_wall_length = (W - EXT) - laundry_west_x
+      laundry_south_wall_x = laundry_west_x + EXT
+      laundry_south_wall_length = (W - EXT) - laundry_south_wall_x
       laundry_west_wall_length = corridor_wall_y - laundry_south_y
       laundry_door_offset = EXT + (laundry_interior_depth - laundry_door_width) / 2.0
 
       elements << add_box(
         root, "W_LAUNDRY_S", "LAUNDRY_WALL",
-        laundry_west_x, laundry_south_y, upper_z,
+        laundry_south_wall_x, laundry_south_y, upper_z,
         laundry_south_wall_length, EXT, upper_clear_height
       )
       elements << add_wall_with_openings(
@@ -805,11 +807,13 @@ module ApartmentDuplex
       )
 
       # Salle de bains : un mur complet avec une vraie ouverture de porte.
-      bathroom_door_offset = corridor_center_y - bathroom_door_width / 2.0 - bath_y0
+      bathroom_wall_y0 = bath_y0 + EXT
+      bathroom_wall_y1 = bath_y1 - EXT
+      bathroom_door_offset = corridor_center_y - bathroom_door_width / 2.0 - bathroom_wall_y0
       elements << add_wall_with_openings(
         root, "W_SDB_E", "SDB_WALL",
-        bath_x1, bath_y0, upper_z,
-        bath_y1 - bath_y0, upper_clear_height, EXT, :y,
+        bath_x1, bathroom_wall_y0, upper_z,
+        bathroom_wall_y1 - bathroom_wall_y0, upper_clear_height, EXT, :y,
         [opening(bathroom_door_offset, bathroom_door_width, 0.0, bathroom_door_height)]
       )
       elements << add_box(
@@ -819,10 +823,11 @@ module ApartmentDuplex
       )
 
       # Cloison séparative entre les deux chambres.
-      bedroom_depth = (D - EXT) - corridor_y_top
+      bedroom_divider_y = corridor_wall_y + EXT
+      bedroom_depth = (D - EXT) - bedroom_divider_y
       elements << add_box(
         root, "W_DIV_CH", "WALL_DIV",
-        bedroom_divider_x, corridor_y_top, upper_z,
+        bedroom_divider_x, bedroom_divider_y, upper_z,
         EXT, bedroom_depth, upper_clear_height
       )
 

@@ -21,6 +21,7 @@ module ApartmentDuplex
     "SDB_WALL" => [210, 210, 240, 255],
     "LAUNDRY_WALL" => [220, 235, 210, 255],
     "TECHNICAL" => [235, 205, 175, 255],
+    "KITCHEN" => [205, 185, 155, 255],
     "WALL_DIV" => [200, 220, 250, 255]
   }
 
@@ -318,6 +319,12 @@ module ApartmentDuplex
       technical_column_depth = 0.66
       technical_column_distance_from_north_wall = 2.74
 
+      kitchen_island_length = 2.95
+      kitchen_island_width = 0.96
+      kitchen_island_height = 0.89
+      kitchen_island_distance_from_north_wall = 0.79
+      kitchen_island_distance_from_technical_column = 0.89
+
       ground_z = SLAB
       ground_clear_height = H - SLAB
       upper_slab_z = H - SLAB
@@ -367,6 +374,17 @@ module ApartmentDuplex
         root, "TECH_COLUMN_RDJ", "TECHNICAL",
         EXT, technical_column_y, ground_z,
         technical_column_depth, technical_column_width, ground_clear_height
+      )
+
+      # Îlot central : longueur parallèle au mur ouest et largeur parallèle au
+      # mur nord. Les retraits sont mesurés entre les faces les plus proches.
+      kitchen_island_x = EXT + technical_column_depth + kitchen_island_distance_from_technical_column
+      kitchen_island_north_y = (D - EXT) - kitchen_island_distance_from_north_wall
+      kitchen_island_y = kitchen_island_north_y - kitchen_island_length
+      elements << add_box(
+        root, "KITCHEN_ISLAND_RDJ", "KITCHEN",
+        kitchen_island_x, kitchen_island_y, ground_z,
+        kitchen_island_width, kitchen_island_length, kitchen_island_height
       )
 
       # Escalier.

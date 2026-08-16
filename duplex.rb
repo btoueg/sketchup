@@ -20,6 +20,7 @@ module ApartmentDuplex
     "STAIR"    => [160, 160, 160, 255],
     "SDB_WALL" => [210, 210, 240, 255],
     "LAUNDRY_WALL" => [220, 235, 210, 255],
+    "TECHNICAL" => [235, 205, 175, 255],
     "WALL_DIV" => [200, 220, 250, 255]
   }
 
@@ -313,6 +314,10 @@ module ApartmentDuplex
       laundry_door_width = 0.73
       laundry_door_height = 2.10
 
+      technical_column_width = 0.50
+      technical_column_depth = 0.66
+      technical_column_distance_from_north_wall = 2.74
+
       ground_z = SLAB
       ground_clear_height = H - SLAB
       upper_slab_z = H - SLAB
@@ -353,6 +358,16 @@ module ApartmentDuplex
       )
       elements << add_box(root, "W_EXT_W_RDJ", "WALL_EXT", 0, 0, ground_z, EXT, D, ground_clear_height)
       elements << add_box(root, "W_EXT_E_RDJ", "WALL_EXT", W - EXT, 0, ground_z, EXT, D, ground_clear_height)
+
+      # Colonne technique contre la face intérieure du mur ouest. La distance
+      # au mur nord est mesurée jusqu'au bord nord de la colonne.
+      technical_column_north_y = (D - EXT) - technical_column_distance_from_north_wall
+      technical_column_y = technical_column_north_y - technical_column_width
+      elements << add_box(
+        root, "TECH_COLUMN_RDJ", "TECHNICAL",
+        EXT, technical_column_y, ground_z,
+        technical_column_depth, technical_column_width, ground_clear_height
+      )
 
       # Escalier.
       (0...step_count).each do |index|

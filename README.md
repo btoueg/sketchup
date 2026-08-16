@@ -35,6 +35,7 @@ Le script construit actuellement :
 - les murs périphériques des deux niveaux ;
 - les trois baies du rez-de-jardin ;
 - la colonne technique du rez-de-jardin ;
+- la cuisine linéaire et son élément pleine hauteur ;
 - l’îlot central du rez-de-jardin ;
 - les deux baies des chambres ;
 - la porte d’entrée, la fenêtre de la salle de bains et la fenêtre centrale ;
@@ -64,6 +65,7 @@ Toutes les dimensions sont écrites en mètres dans `duplex.rb`, puis converties
 - ouverture sous escalier : `0,80 × 2,09 m`, à `147 cm` du mur est ;
 - baies du mur nord au rez-de-jardin, depuis l’est : mur `50 cm`, baie `252 cm`, mur `65 cm`, baie `131 cm`, mur `94 cm`, baie `131 cm` ;
 - colonne technique : largeur `50 cm`, profondeur `66 cm`, à `274 cm` du mur nord ;
+- cuisine linéaire : plan de travail de `62 cm` de profondeur et `90 cm` de hauteur, terminé côté nord par un élément pleine hauteur de `68 cm` de large ;
 - îlot central : `295 × 96 × 89 cm`, à `79 cm` du mur nord et `89 cm` de la colonne technique ;
 - intérieur de la buanderie : largeur `77,3 cm`, profondeur `116 cm` ;
 - porte de la buanderie : `0,73 × 2,10 m`.
@@ -104,6 +106,7 @@ Duplex_Port
 ├── W_SDB_E, W_SDB_N
 ├── W_LAUNDRY_S, W_LAUNDRY_W
 ├── TECH_COLUMN_RDJ
+├── KITCHEN_COUNTER_RDJ, KITCHEN_TALL_UNIT_RDJ
 ├── KITCHEN_ISLAND_RDJ
 └── W_DIV_CH
 ```

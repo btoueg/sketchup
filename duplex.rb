@@ -325,6 +325,10 @@ module ApartmentDuplex
       kitchen_island_distance_from_north_wall = 0.79
       kitchen_island_distance_from_technical_column = 0.89
 
+      kitchen_counter_depth = 0.62
+      kitchen_counter_height = 0.90
+      kitchen_tall_unit_width = 0.68
+
       ground_z = SLAB
       ground_clear_height = H - SLAB
       upper_slab_z = H - SLAB
@@ -374,6 +378,22 @@ module ApartmentDuplex
         root, "TECH_COLUMN_RDJ", "TECHNICAL",
         EXT, technical_column_y, ground_z,
         technical_column_depth, technical_column_width, ground_clear_height
+      )
+
+      # Cuisine linéaire contre le mur ouest, entre la colonne technique et le
+      # mur nord. L'élément de 68 cm termine le linéaire côté nord.
+      kitchen_tall_unit_y = (D - EXT) - kitchen_tall_unit_width
+      kitchen_counter_y = technical_column_north_y
+      kitchen_counter_length = kitchen_tall_unit_y - kitchen_counter_y
+      elements << add_box(
+        root, "KITCHEN_COUNTER_RDJ", "KITCHEN",
+        EXT, kitchen_counter_y, ground_z,
+        kitchen_counter_depth, kitchen_counter_length, kitchen_counter_height
+      )
+      elements << add_box(
+        root, "KITCHEN_TALL_UNIT_RDJ", "KITCHEN",
+        EXT, kitchen_tall_unit_y, ground_z,
+        kitchen_counter_depth, kitchen_tall_unit_width, ground_clear_height
       )
 
       # Îlot central : longueur parallèle au mur ouest et largeur parallèle au

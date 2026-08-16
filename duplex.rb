@@ -61,6 +61,16 @@ module ApartmentDuplex
     material
   end
 
+  def self.transparent_wall_material
+    material = model.materials["WALL_EXT_TRANSPARENT"] ||
+      model.materials.add("WALL_EXT_TRANSPARENT")
+    material.color = Sketchup::Color.new(230, 220, 200)
+    # La transparence d'un matériau dépend de Material#alpha, et non de
+    # l'alpha éventuellement fourni à Sketchup::Color.
+    material.alpha = 0.0
+    material
+  end
+
   def self.parquet_material
     texture_path = File.join(File.dirname(__FILE__), "textures", "light-oak-parquet.png")
     raise "Texture de parquet introuvable : #{texture_path}" unless File.file?(texture_path)
@@ -169,9 +179,20 @@ module ApartmentDuplex
     face.back_material = material
   end
 
+  def self.paint_one_way_face(face, opaque_material, transparent_material, opaque_direction)
+    if face.normal.dot(opaque_direction) > 0
+      face.material = opaque_material
+      face.back_material = transparent_material
+    else
+      face.material = transparent_material
+      face.back_material = opaque_material
+    end
+  end
+
   def self.paint_wall_interiors(elements)
     white = paint_material("PAINT_WHITE_INTERIOR", PAINT_WHITE)
     madura = paint_material("PAINT_RIPOLIN_BLEU_MADURA_CH2_0655", RIPOLIN_BLEU_MADURA)
+    transparent = transparent_wall_material
     tolerance = m(0.001)
 
     elements.each do |group|
@@ -183,11 +204,11 @@ module ApartmentDuplex
 
       if element_id =~ /^W_EXT_([SNWE])_/
         side = $1
-        axis, coordinate = case side
-        when "S" then [:y, EXT]
-        when "N" then [:y, D - EXT]
-        when "W" then [:x, EXT]
-        when "E" then [:x, W - EXT]
+        axis, coordinate, inward = case side
+        when "S" then [:y, EXT, Geom::Vector3d.new(0, 1, 0)]
+        when "N" then [:y, D - EXT, Geom::Vector3d.new(0, -1, 0)]
+        when "W" then [:x, EXT, Geom::Vector3d.new(1, 0, 0)]
+        when "E" then [:x, W - EXT, Geom::Vector3d.new(-1, 0, 0)]
         end
 
         interior_faces = faces.select { |face|
@@ -200,7 +221,14 @@ module ApartmentDuplex
         raise "Face intérieure de #{element_id} introuvable" if interior_faces.empty?
 
         material = element_id == "W_EXT_E_RDJ" ? madura : white
-        interior_faces.each { |face| paint_face(face, material) }
+        interior_faces.each { |face|
+          paint_one_way_face(face, material, transparent, inward)
+        }
+
+        # Toutes les autres faces du volume (façade, chants et tableaux des
+        # ouvertures) doivent laisser passer la vue depuis l'extérieur. La
+        # face intérieure opaque masque ce volume lorsque l'on est dedans.
+        (faces - interior_faces).each { |face| paint_face(face, transparent) }
       else
         faces.each { |face| paint_face(face, white) }
       end
@@ -431,6 +459,11 @@ module ApartmentDuplex
       root.name = "Duplex_Port"
       root.set_attribute("meta", "generator", "duplex.rb")
       root.set_attribute("meta", "units", "meters")
+
+      # Le style actif doit autoriser l'affichage des matériaux transparents.
+      # ModelTransparency reste désactivé : seul le matériau dédié aux
+      # murs extérieurs est concerné, pas l'ensemble du modèle en mode Rayon X.
+      sketchup_model.rendering_options["MaterialTransparency"] = true
 
       COLORS.each_key { |category| ensure_tag(category) }
       elements = []

@@ -137,7 +137,7 @@ La zone cuisine est découpée dans cette même face, sans ajouter de surépaiss
 
 Le même parquet couvre l’étage, dans la même orientation. La salle de bain et la pièce sous l’escalier, prolongée jusqu’au mur est, utilisent le même carrelage effet pierre de `60 × 60 cm`. Toutes ces zones sont découpées directement dans les faces supérieures des dalles.
 
-Les faces des murs tournées vers l’intérieur sont peintes en blanc cassé. La face intérieure de `W_EXT_E_RDJ` fait exception avec le Ripolin Bleu Madura `CH2 0655`, représenté par sa valeur écran officielle `#557484`. Les façades extérieures conservent leur matériau d’origine.
+Les faces des murs tournées vers l’intérieur sont peintes en blanc cassé. La face intérieure de `W_EXT_E_RDJ` fait exception avec le Ripolin Bleu Madura `CH2 0655`, représenté par sa valeur écran officielle `#557484`. Les murs extérieurs utilisent un matériau recto-verso : ils sont opaques lorsqu’ils sont regardés depuis le logement et transparents depuis l’extérieur. Les arêtes SketchUp peuvent rester visibles malgré la transparence des faces.
 
 Pour voir les revêtements dans SketchUp, utiliser le style de face **Ombré avec textures**. Les ombres, une vue en perspective et une lumière douce améliorent nettement la lecture du volume. SketchUp 2017 utilise ici des textures couleur classiques ; un rendu avec relief et réflexion nécessiterait un moteur de rendu externe.
 

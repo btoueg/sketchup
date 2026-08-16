@@ -216,15 +216,43 @@ module ApartmentDuplex
   end
 
   # Extrude un profil X/Z dans la direction +Y. Sert aux éléments inclinés de
-  # l'escalier, qui ne peuvent pas être représentés par une simple boîte.
-  def self.add_profile_prism_x(parent, element_id, category, y, thickness, profile)
+  # l'escalier, qui ne peuvent pas être représentés par une simple boîte. Des
+  # ouvertures rectangulaires peuvent être percées dans le profil.
+  def self.add_profile_prism_x(parent, element_id, category, y, thickness, profile, openings = [])
     group = create_element_group(parent, element_id, category)
+    entities = group.entities
     points = profile.map { |coordinates| pt(coordinates[0], y, coordinates[1]) }
-    face = group.entities.add_face(points)
-    raise "Impossible de créer le profil #{element_id}" unless face
+    outer = entities.add_face(points)
+    raise "Impossible de créer le profil #{element_id}" unless outer
 
-    face.reverse! if face.normal.y < 0
-    face.pushpull(m(thickness))
+    profile_x0 = profile.map { |coordinates| coordinates[0] }.min
+    profile_x1 = profile.map { |coordinates| coordinates[0] }.max
+    profile_z0 = profile.map { |coordinates| coordinates[1] }.min
+    profile_z1 = profile.map { |coordinates| coordinates[1] }.max
+
+    openings.each do |data|
+      validate_opening!(element_id, profile_x1 - profile_x0, profile_z1 - profile_z0, data)
+      opening_x0 = profile_x0 + data["offset"]
+      opening_x1 = opening_x0 + data["width"]
+      opening_z0 = profile_z0 + data["sill"]
+      opening_z1 = opening_z0 + data["height"]
+      cutout = entities.add_face(
+        pt(opening_x0, y, opening_z0),
+        pt(opening_x1, y, opening_z0),
+        pt(opening_x1, y, opening_z1),
+        pt(opening_x0, y, opening_z1)
+      )
+      raise "Impossible de percer #{element_id}" unless cutout
+      cutout.erase!
+    end
+
+    profile_face = entities.grep(Sketchup::Face).select { |face|
+      face.normal.y.abs > 0.99
+    }.max_by { |face| face.area }
+    raise "Face principale introuvable pour #{element_id}" unless profile_face && profile_face.valid?
+
+    profile_face.reverse! if profile_face.normal.y < 0
+    profile_face.pushpull(m(thickness))
     group
   end
 
@@ -273,6 +301,9 @@ module ApartmentDuplex
 
       bathroom_door_width = 0.80
       bathroom_door_height = 2.10
+      understair_door_width = 0.80
+      understair_door_height = 2.09
+      understair_door_distance_from_east_wall = 1.47
       entrance_door_width = 0.90
       entrance_door_height = 2.10
       entrance_door_distance_from_top_step = 0.68
@@ -297,17 +328,23 @@ module ApartmentDuplex
       )
 
       # Murs extérieurs du rez-de-jardin.
-      ground_bay_width = 2.4
       ground_bay_height = 2.10
-      ground_bay_gap = (W - 3 * ground_bay_width) / 4.0
-      ground_bays = (0...3).map { |index|
-        opening(
-          ground_bay_gap + index * (ground_bay_width + ground_bay_gap),
-          ground_bay_width,
-          0.0,
-          ground_bay_height
-        )
-      }
+      ground_east_jamb = 0.50
+      ground_east_bay_width = 2.52
+      ground_east_center_wall = 0.65
+      ground_center_bay_width = 1.31
+      ground_center_west_wall = 0.94
+      ground_west_bay_width = 1.31
+
+      # Implantation mesurée depuis la face intérieure du mur extérieur est.
+      ground_east_bay_x = (W - EXT) - ground_east_jamb - ground_east_bay_width
+      ground_center_bay_x = ground_east_bay_x - ground_east_center_wall - ground_center_bay_width
+      ground_west_bay_x = ground_center_bay_x - ground_center_west_wall - ground_west_bay_width
+      ground_bays = [
+        opening(ground_west_bay_x, ground_west_bay_width, 0.0, ground_bay_height),
+        opening(ground_center_bay_x, ground_center_bay_width, 0.0, ground_bay_height),
+        opening(ground_east_bay_x, ground_east_bay_width, 0.0, ground_bay_height)
+      ]
 
       elements << add_box(root, "W_EXT_S_RDJ", "WALL_EXT", 0, 0, ground_z, W, EXT, ground_clear_height)
       elements << add_wall_with_openings(
@@ -337,14 +374,24 @@ module ApartmentDuplex
       guardrail_band_height = 0.05
       understair_y = stairs_y + stairs_width
 
+      # Le mur sous escalier et son prolongement vers le mur extérieur est
+      # forment un seul profil. L'ouverture empiète légèrement sous la volée :
+      # la fusion évite qu'un second groupe ne bouche cette partie de la porte.
+      understair_east_x = W - EXT
+      understair_door_east_x = understair_east_x - understair_door_distance_from_east_wall
+      understair_door_west_x = understair_door_east_x - understair_door_width
+      understair_door_offset = understair_door_west_x - stairs_x
       elements << add_profile_prism_x(
-        root, "W_SLOPED_WALL", "WALL_INT", understair_y - EXT, EXT,
+        root, "W_UNDERSTAIR", "WALL_INT", understair_y - EXT, EXT,
         [
           [stairs_x, ground_z],
-          [stairs_x + stairs_length, ground_z],
+          [understair_east_x, ground_z],
+          [understair_east_x, upper_z],
+          [stairs_x + stairs_length, upper_z],
           [stairs_x + stairs_length, stair_end_z + guardrail_height],
           [stairs_x, ground_z + guardrail_height]
-        ]
+        ],
+        [opening(understair_door_offset, understair_door_width, 0.0, understair_door_height)]
       )
 
       guardrail_start_bottom = ground_z + guardrail_height - guardrail_band_height
@@ -357,16 +404,6 @@ module ApartmentDuplex
           [stairs_x + stairs_length, guardrail_end_bottom + guardrail_band_height],
           [stairs_x, guardrail_start_bottom + guardrail_band_height]
         ]
-      )
-
-      understair_x = stairs_x + stairs_length
-      understair_length = (W - EXT) - understair_x
-      understair_door_offset = (understair_length - bedroom_door_width) / 2.0
-      elements << add_wall_with_openings(
-        root, "W_UNDERSTAIR", "WALL_INT",
-        understair_x, understair_y - EXT, ground_z,
-        understair_length, ground_clear_height, EXT, :x,
-        [opening(understair_door_offset, bedroom_door_width, 0.0, bedroom_door_height)]
       )
 
       # Muret de protection autour de la trémie, côté palier.

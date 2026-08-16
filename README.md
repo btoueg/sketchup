@@ -59,6 +59,8 @@ Toutes les dimensions sont écrites en mètres dans `duplex.rb`, puis converties
 - portes des chambres : `0,80 × 2,15 m` ;
 - porte d’entrée : `0,90 × 2,10 m` ;
 - distance entre la marche haute et la porte d’entrée : `68 cm` ;
+- ouverture sous escalier : `0,80 × 2,09 m`, à `147 cm` du mur est ;
+- baies du mur nord au rez-de-jardin, depuis l’est : mur `50 cm`, baie `252 cm`, mur `65 cm`, baie `131 cm`, mur `94 cm`, baie `131 cm` ;
 - intérieur de la buanderie : largeur `77,3 cm`, profondeur `116 cm` ;
 - porte de la buanderie : `0,73 × 2,10 m`.
 
@@ -91,7 +93,7 @@ Duplex_Port
 ├── SLAB_RDJ, SLAB_UP
 ├── W_EXT_*_RDJ, W_EXT_*_UP
 ├── STAIR_STEP_01 … STAIR_STEP_16
-├── W_SLOPED_WALL, W_GUARDRAIL, W_PONY_RAIL
+├── W_GUARDRAIL, W_PONY_RAIL
 ├── W_UNDERSTAIR, W_CORRIDOR
 ├── W_SDB_E, W_SDB_N
 ├── W_LAUNDRY_S, W_LAUNDRY_W

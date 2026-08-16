@@ -438,6 +438,7 @@ module ApartmentDuplex
       # Configuration dérivée.
       stairs_width = 1.0
       stairs_length = 4.0
+      stair_wall_clearance = 0.001
       step_count = 16
       stairs_y = EXT
       stairs_x = EXT + 2.0
@@ -514,9 +515,9 @@ module ApartmentDuplex
       bathroom_tile_y1 = bath_y1 - EXT
 
       ground_z = SLAB
-      ground_clear_height = H - SLAB
       upper_slab_z = H - SLAB
       upper_z = H
+      ground_clear_height = upper_slab_z - ground_z
       upper_clear_height = H - 2 * SLAB
 
       # Dalles : le parquet est appliqué directement à la face supérieure du
@@ -655,6 +656,9 @@ module ApartmentDuplex
       )
 
       # Escalier.
+      # La largeur nominale inclut W_UNDERSTAIR. Les marches s'arrêtent 1 mm
+      # avant sa face sud pour éviter tout chevauchement ou z-fighting.
+      stair_step_width = stairs_width - EXT - stair_wall_clearance
       (0...step_count).each do |index|
         elements << add_box(
           root,
@@ -664,7 +668,7 @@ module ApartmentDuplex
           stairs_y,
           ground_z + index * step_height,
           step_depth,
-          stairs_width,
+          stair_step_width,
           step_height
         )
       end
@@ -686,8 +690,8 @@ module ApartmentDuplex
         [
           [stairs_x, ground_z],
           [understair_east_x, ground_z],
-          [understair_east_x, upper_z],
-          [stairs_x + stairs_length, upper_z],
+          [understair_east_x, upper_slab_z],
+          [stairs_x + stairs_length, upper_slab_z],
           [stairs_x + stairs_length, stair_end_z + guardrail_height],
           [stairs_x, ground_z + guardrail_height]
         ],

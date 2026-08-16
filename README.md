@@ -67,8 +67,8 @@ Toutes les dimensions sont écrites en mètres dans `duplex.rb`, puis converties
 - carrelage cuisine : dalles de `60 × 60 cm`, gris foncé effet pierre ;
 - peinture d’accent : Ripolin Bleu Madura `CH2 0655`, RVB `85, 116, 132` (`#557484`) ;
 - murs et cloisons : `7 cm` ;
-- hauteur libre de l’étage : `2,50 m` ;
-- escalier : `1 × 4 m`, 16 marches ;
+- hauteur libre sous dalle aux deux niveaux : `2,50 m` ;
+- escalier : emprise nominale de `1 × 4 m`, 16 marches de `92,9 cm` de large avec un retrait de `1 mm` devant `W_UNDERSTAIR` ;
 - portes des chambres : `0,80 × 2,15 m` ;
 - porte d’entrée : `0,90 × 2,10 m` ;
 - distance entre la marche haute et la porte d’entrée : `68 cm` ;

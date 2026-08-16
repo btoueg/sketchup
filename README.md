@@ -32,6 +32,11 @@ Ne pas placer de modifications manuelles à l’intérieur de `Duplex_Port` avan
 Le script construit actuellement :
 
 - les dalles du rez-de-jardin et de l’étage, avec une vraie trémie ;
+- le parquet bois clair du rez-de-jardin ;
+- le parquet bois clair de l’étage, avec la même orientation ;
+- le carrelage gris foncé effet pierre de la zone cuisine ;
+- le carrelage de la salle de bain et de la pièce sous l’escalier ;
+- les peintures intérieures blanches et le mur bleu Madura ;
 - les murs périphériques des deux niveaux ;
 - les trois baies du rez-de-jardin ;
 - la colonne technique du rez-de-jardin ;
@@ -58,6 +63,9 @@ Toutes les dimensions sont écrites en mètres dans `duplex.rb`, puis converties
 
 - emprise extérieure : `8,20 × 6,20 m` ;
 - dalle : `27 cm` ;
+- parquet : lattes de `9 × 70 cm`, orientées parallèlement au linéaire de cuisine ;
+- carrelage cuisine : dalles de `60 × 60 cm`, gris foncé effet pierre ;
+- peinture d’accent : Ripolin Bleu Madura `CH2 0655`, RVB `85, 116, 132` (`#557484`) ;
 - murs et cloisons : `7 cm` ;
 - hauteur libre de l’étage : `2,50 m` ;
 - escalier : `1 × 4 m`, 16 marches ;
@@ -120,6 +128,16 @@ Duplex_Port
 ## Organisation du script
 
 Le code est isolé dans le module `ApartmentDuplex` pour ne pas ajouter de méthodes globales à SketchUp.
+
+La texture `textures/light-oak-parquet.png` est appliquée directement à la face supérieure de `SLAB_RDJ`. Elle est calibrée sur une tuile physique de `252 × 280 cm`, composée d’un motif assemblé en miroir sur deux colonnes et deux rangées. Cela correspond à vingt-huit largeurs de latte et quatre longueurs, tout en conservant des lattes de `9 × 70 cm`. Son axe long est aligné avec la cuisine et le mur ouest.
+
+La zone cuisine est découpée dans cette même face, sans ajouter de surépaisseur, puis reçoit la texture `textures/dark-gray-granite-tile.png`. Son aspect pierre gris chaud, nuagé et légèrement brossé s’inspire de la photo de référence `IMG_6586.jpeg`. Elle s’étend de la face intérieure du mur ouest au bord est de l’îlot, et du bord sud du plan de travail à la face intérieure du mur nord. Le matériau est calibré sur des dalles de `60 × 60 cm` ; les dalles incomplètes sont naturellement coupées aux limites de la zone.
+
+Le même parquet couvre l’étage, dans la même orientation. La salle de bain et la pièce sous l’escalier, prolongée jusqu’au mur est, utilisent le même carrelage effet pierre de `60 × 60 cm`. Toutes ces zones sont découpées directement dans les faces supérieures des dalles.
+
+Les faces des murs tournées vers l’intérieur sont peintes en blanc cassé. La face intérieure de `W_EXT_E_RDJ` fait exception avec le Ripolin Bleu Madura `CH2 0655`, représenté par sa valeur écran officielle `#557484`. Les façades extérieures conservent leur matériau d’origine.
+
+Pour voir les revêtements dans SketchUp, utiliser le style de face **Ombré avec textures**. Les ombres, une vue en perspective et une lumière douce améliorent nettement la lecture du volume. SketchUp 2017 utilise ici des textures couleur classiques ; un rendu avec relief et réflexion nécessiterait un moteur de rendu externe.
 
 Les primitives principales sont :
 

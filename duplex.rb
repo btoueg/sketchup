@@ -12,6 +12,11 @@ module ApartmentDuplex
   SLAB = 0.27
   H = 2.5 + 2 * SLAB
   EXT = 0.07
+  PARQUET_TEXTURE_WIDTH = 2.52
+  PARQUET_TEXTURE_LENGTH = 2.80
+  GRANITE_TILE_SIZE = 0.60
+  PAINT_WHITE = [245, 245, 242, 255]
+  RIPOLIN_BLEU_MADURA = [85, 116, 132, 255]
 
   COLORS = {
     "SLAB"     => [200, 200, 200, 255],
@@ -48,6 +53,158 @@ module ApartmentDuplex
     material = model.materials[name] || model.materials.add(name)
     material.color = Sketchup::Color.new(*rgba)
     material
+  end
+
+  def self.paint_material(name, rgba)
+    material = model.materials[name] || model.materials.add(name)
+    material.color = Sketchup::Color.new(*rgba)
+    material
+  end
+
+  def self.parquet_material
+    texture_path = File.join(File.dirname(__FILE__), "textures", "light-oak-parquet.png")
+    raise "Texture de parquet introuvable : #{texture_path}" unless File.file?(texture_path)
+
+    name = "FLOOR_LIGHT_OAK_9X70"
+    material = model.materials[name] || model.materials.add(name)
+    material.texture = texture_path
+    raise "Impossible de charger la texture de parquet" unless material.texture
+
+    # La tuile 2 x 2 représente 28 lattes de 9 cm sur quatre longueurs de 70 cm.
+    material.texture.size = [m(PARQUET_TEXTURE_WIDTH), m(PARQUET_TEXTURE_LENGTH)]
+    material
+  end
+
+  def self.apply_parquet_to_top_face(group, element_id, z)
+    top_face = group.entities.grep(Sketchup::Face).find { |face|
+      face.normal.z > 0.99
+    }
+    raise "Face supérieure de #{element_id} introuvable" unless top_face
+
+    material = parquet_material
+    top_face.material = material
+    mapping = [
+      pt(0, 0, z),
+      Geom::Point3d.new(0, 0, 0),
+      pt(PARQUET_TEXTURE_WIDTH, 0, z),
+      Geom::Point3d.new(1, 0, 0),
+      pt(0, PARQUET_TEXTURE_LENGTH, z),
+      Geom::Point3d.new(0, 1, 0)
+    ]
+    positioned = top_face.position_material(material, mapping, true)
+    raise "Impossible d'orienter la texture de parquet" unless positioned
+  end
+
+  def self.granite_tile_material
+    texture_path = File.join(File.dirname(__FILE__), "textures", "dark-gray-granite-tile.png")
+    raise "Texture de carrelage introuvable : #{texture_path}" unless File.file?(texture_path)
+
+    # Le suffixe V2 force SketchUp à abandonner l'ancienne texture granitée
+    # éventuellement conservée en cache dans le modèle.
+    name = "FLOOR_DARK_GRAY_STONE_EFFECT_60X60_V2"
+    material = model.materials[name] || model.materials.add(name)
+    material.texture = texture_path
+    raise "Impossible de charger la texture de carrelage" unless material.texture
+
+    material.texture.size = [m(GRANITE_TILE_SIZE), m(GRANITE_TILE_SIZE)]
+    material
+  end
+
+  def self.apply_granite_tiles_to_top_face(group, element_id, x0, y0, x1, y1, z)
+    points = [
+      pt(x0, y0, z),
+      pt(x1, y0, z),
+      pt(x1, y1, z),
+      pt(x0, y1, z)
+    ]
+
+    # Entities#add_face fusionne et découpe la géométrie coplanaire comme
+    # l'outil Rectangle de SketchUp. SketchUp 2017 est plus fiable ainsi
+    # qu'en ajoutant les quatre arêtes séparément, notamment sur une face qui
+    # porte déjà une texture positionnée.
+    group.entities.add_face(points)
+    tolerance = m(0.005)
+    find_tile_face = lambda {
+      matching_faces = group.entities.grep(Sketchup::Face).select { |face|
+        bounds = face.bounds
+        face.valid? && face.normal.z.abs > 0.99 &&
+          (bounds.min.x - m(x0)).abs < tolerance &&
+          (bounds.min.y - m(y0)).abs < tolerance &&
+          (bounds.max.x - m(x1)).abs < tolerance &&
+          (bounds.max.y - m(y1)).abs < tolerance &&
+          (bounds.min.z - m(z)).abs < tolerance
+      }
+      matching_faces.min_by { |face| face.area }
+    }
+
+    tile_face = find_tile_face.call
+    unless tile_face
+      points.each_with_index do |point, index|
+        group.entities.add_line(point, points[(index + 1) % points.length])
+      end
+      tile_face = find_tile_face.call
+    end
+    raise "Zone de carrelage #{element_id} introuvable" unless tile_face
+
+    tile_face.reverse! if tile_face.normal.z < 0
+
+    material = granite_tile_material
+    tile_face.material = material
+    tile_face.set_attribute("meta", "id", element_id)
+    tile_face.set_attribute("meta", "cat", "FLOOR_FINISH")
+    mapping = [
+      pt(x0, y0, z),
+      Geom::Point3d.new(0, 0, 0),
+      pt(x0 + GRANITE_TILE_SIZE, y0, z),
+      Geom::Point3d.new(1, 0, 0),
+      pt(x0, y0 + GRANITE_TILE_SIZE, z),
+      Geom::Point3d.new(0, 1, 0)
+    ]
+    positioned = tile_face.position_material(material, mapping, true)
+    raise "Impossible d'orienter la texture de carrelage #{element_id}" unless positioned
+  end
+
+  def self.paint_face(face, material)
+    face.material = material
+    face.back_material = material
+  end
+
+  def self.paint_wall_interiors(elements)
+    white = paint_material("PAINT_WHITE_INTERIOR", PAINT_WHITE)
+    madura = paint_material("PAINT_RIPOLIN_BLEU_MADURA_CH2_0655", RIPOLIN_BLEU_MADURA)
+    tolerance = m(0.001)
+
+    elements.each do |group|
+      category = group.get_attribute("meta", "cat")
+      next unless category && category.include?("WALL")
+
+      element_id = group.get_attribute("meta", "id")
+      faces = group.entities.grep(Sketchup::Face)
+
+      if element_id =~ /^W_EXT_([SNWE])_/
+        side = $1
+        axis, coordinate = case side
+        when "S" then [:y, EXT]
+        when "N" then [:y, D - EXT]
+        when "W" then [:x, EXT]
+        when "E" then [:x, W - EXT]
+        end
+
+        interior_faces = faces.select { |face|
+          bounds = face.bounds
+          minimum = axis == :x ? bounds.min.x : bounds.min.y
+          maximum = axis == :x ? bounds.max.x : bounds.max.y
+          (minimum - m(coordinate)).abs < tolerance &&
+            (maximum - m(coordinate)).abs < tolerance
+        }
+        raise "Face intérieure de #{element_id} introuvable" if interior_faces.empty?
+
+        material = element_id == "W_EXT_E_RDJ" ? madura : white
+        interior_faces.each { |face| paint_face(face, material) }
+      else
+        faces.each { |face| paint_face(face, white) }
+      end
+    end
   end
 
   # Tous les éléments suivent la même convention :
@@ -336,19 +493,62 @@ module ApartmentDuplex
       closet_panel_thickness = 0.02
       closet_track_offset = 0.03
 
+      # Zone carrelée de la cuisine : de la face intérieure du mur ouest au
+      # bord est de l'îlot, et du bord sud du plan de travail au mur nord.
+      kitchen_tile_x0 = EXT
+      kitchen_tile_x1 = EXT + technical_column_depth + kitchen_island_distance_from_technical_column + kitchen_island_width
+      kitchen_tile_y0 = (D - EXT) - technical_column_distance_from_north_wall
+      kitchen_tile_y1 = D - EXT
+
+      # La pièce sous l'escalier s'étend sous la volée et son prolongement vers
+      # le mur est, jusqu'à la face sud de W_UNDERSTAIR.
+      understair_tile_x0 = stairs_x
+      understair_tile_x1 = W - EXT
+      understair_tile_y0 = stairs_y
+      understair_tile_y1 = stairs_y + stairs_width - EXT
+
+      # Limites intérieures de la salle de bain à l'étage.
+      bathroom_tile_x0 = bath_x0
+      bathroom_tile_x1 = bath_x1
+      bathroom_tile_y0 = EXT
+      bathroom_tile_y1 = bath_y1 - EXT
+
       ground_z = SLAB
       ground_clear_height = H - SLAB
       upper_slab_z = H - SLAB
       upper_z = H
       upper_clear_height = H - 2 * SLAB
 
-      # Dalles : la dalle haute est un seul solide avec une vraie trémie.
-      elements << add_box(root, "SLAB_RDJ", "SLAB", 0, 0, 0, W, D, SLAB)
-      elements << add_slab_with_rect_hole(
+      # Dalles : le parquet est appliqué directement à la face supérieure du
+      # rez-de-jardin. La dalle haute reste un seul solide avec une vraie trémie.
+      ground_slab = add_box(root, "SLAB_RDJ", "SLAB", 0, 0, 0, W, D, SLAB)
+      apply_parquet_to_top_face(ground_slab, "SLAB_RDJ", SLAB)
+      apply_granite_tiles_to_top_face(
+        ground_slab, "FLOOR_TILE_KITCHEN_RDJ",
+        kitchen_tile_x0, kitchen_tile_y0,
+        kitchen_tile_x1, kitchen_tile_y1,
+        SLAB
+      )
+      apply_granite_tiles_to_top_face(
+        ground_slab, "FLOOR_TILE_UNDERSTAIR_RDJ",
+        understair_tile_x0, understair_tile_y0,
+        understair_tile_x1, understair_tile_y1,
+        SLAB
+      )
+      elements << ground_slab
+      upper_slab = add_slab_with_rect_hole(
         root, "SLAB_UP", "SLAB",
         0, 0, upper_slab_z, W, D,
         stairs_x, stairs_y, stairs_length, stairs_width, SLAB
       )
+      apply_parquet_to_top_face(upper_slab, "SLAB_UP", upper_z)
+      apply_granite_tiles_to_top_face(
+        upper_slab, "FLOOR_TILE_BATHROOM_UP",
+        bathroom_tile_x0, bathroom_tile_y0,
+        bathroom_tile_x1, bathroom_tile_y1,
+        upper_z
+      )
+      elements << upper_slab
 
       # Murs extérieurs du rez-de-jardin.
       ground_bay_height = 2.10
@@ -621,6 +821,8 @@ module ApartmentDuplex
         bedroom_divider_x, corridor_y_top, upper_z,
         EXT, bedroom_depth, upper_clear_height
       )
+
+      paint_wall_interiors(elements)
 
       sketchup_model.commit_operation
     rescue => error
